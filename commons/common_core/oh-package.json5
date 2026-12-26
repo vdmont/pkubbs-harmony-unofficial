@@ -1,0 +1,9 @@
+{
+  "name": "@pkubbs/common_core",
+  "version": "0.1.0",
+  "description": "Core domain contracts, error taxonomy, breakpoint model, SafeLogger, and reserved TranslationProvider port.",
+  "main": "Index.ets",
+  "author": "vdmont",
+  "license": "MIT",
+  "dependencies": {}
+}

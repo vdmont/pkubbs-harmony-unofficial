@@ -1,0 +1,11 @@
+{
+  "name": "@pkubbs/common_ui",
+  "version": "0.1.0",
+  "description": "Shared design tokens and reusable ArkUI components.",
+  "main": "Index.ets",
+  "author": "vdmont",
+  "license": "MIT",
+  "dependencies": {
+    "@pkubbs/common_core": "file:../common_core"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@pkubbs/common_network",
+  "version": "0.1.0",
+  "description": "RCP networking layer, host allowlist, rate limiter, cookie bridge, and isolated HTTP clients.",
+  "main": "Index.ets",
+  "author": "vdmont",
+  "license": "MIT",
+  "dependencies": {
+    "@pkubbs/common_core": "file:../common_core"
+  }
+}

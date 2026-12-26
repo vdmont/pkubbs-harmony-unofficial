@@ -1,0 +1,13 @@
+{
+  "name": "@pkubbs/bbs_datasource",
+  "version": "0.1.0",
+  "description": "PKU BBS Nuxt devalue and SSR HTML read-only data adapters.",
+  "main": "Index.ets",
+  "author": "vdmont",
+  "license": "MIT",
+  "dependencies": {
+    "@pkubbs/common_core": "file:../../commons/common_core",
+    "@pkubbs/common_network": "file:../../commons/common_network",
+    "@pkubbs/common_storage": "file:../../commons/common_storage"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@pkubbs/common_storage",
+  "version": "0.1.0",
+  "description": "ArkData Preferences and local storage wrappers.",
+  "main": "Index.ets",
+  "author": "vdmont",
+  "license": "MIT",
+  "dependencies": {
+    "@pkubbs/common_core": "file:../common_core"
+  }
+}

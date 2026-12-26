@@ -1,0 +1,8 @@
+{
+  "modelVersion": "5.0.0",
+  "description": "Unofficial third-party HarmonyOS client for PKU BBS (MIT licensed).",
+  "dependencies": {
+  },
+  "devDependencies": {
+  }
+}

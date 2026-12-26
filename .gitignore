@@ -1,0 +1,31 @@
+# DevEco Studio / Hvigor / HarmonyOS build outputs
+.hvigor/
+.idea/
+oh_modules/
+**/oh_modules/
+build/
+**/build/
+local.properties
+hvigorw.log
+*.hap
+*.hsp
+*.har
+*.app
+
+# Signing & secrets (NEVER commit)
+*.p12
+*.cer
+*.p7b
+*.csr
+signing/
+
+# Sensitive spike captures & cookies (NEVER commit)
+*.cookie
+*.cookie.*
+*.cookies
+*.har.raw
+tests/fixtures/raw/
+
+# OS files
+.DS_Store
+Thumbs.db
