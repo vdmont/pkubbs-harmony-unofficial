@@ -1,0 +1,1392 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "非公式 PKU BBS HarmonyOS メインモジュール"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "PKUBBS リーダー (非公式) メイン入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "PKUBBS リーダー (非公式)"
+    },
+    {
+      "name": "unofficial_badge",
+      "value": "非公式サードパーティクライアント"
+    },
+    {
+      "name": "unofficial_banner_short",
+      "value": "非公式クライアント · 北京大学および未名 BBS と無関係"
+    },
+    {
+      "name": "disclaimer_title",
+      "value": "非公式クライアントについて"
+    },
+    {
+      "name": "disclaimer_body_affiliation",
+      "value": "本アプリは独立したオープンソースのサードパーティ HarmonyOS クライアントであり、北京大学および未名 BBS 公式とは一切提携・承認関係にありません。"
+    },
+    {
+      "name": "disclaimer_body_privacy",
+      "value": "ログインは内蔵 WebView で公式未名 BBS / PKU IAAA 認証ページを直接表示し、ドメイン分離されたセッション Cookie のみ管理します。平文パスワードの取得・保存は一切行いません。"
+    },
+    {
+      "name": "disclaimer_body_license",
+      "value": "MIT ライセンスのオープンソースアプリで、広告やサードパーティ追跡は含まれません。"
+    },
+    {
+      "name": "disclaimer_accept_btn",
+      "value": "理解して続ける"
+    },
+    {
+      "name": "login_title",
+      "value": "公式 Web ページでログイン"
+    },
+    {
+      "name": "login_hint",
+      "value": "未名 BBS はログインユーザーのみ閲覧できます。下で IAAA 認証を完了し、「Cookie を同期して確認」をタップしてください。"
+    },
+    {
+      "name": "login_reload",
+      "value": "再読込"
+    },
+    {
+      "name": "login_clear",
+      "value": "クリア"
+    },
+    {
+      "name": "login_sync_btn",
+      "value": "Cookie を同期して確認"
+    },
+    {
+      "name": "login_enter_shell",
+      "value": "メイン画面へ"
+    },
+    {
+      "name": "login_blocked_prefix",
+      "value": "許可外ドメインをブロック: "
+    },
+    {
+      "name": "login_cookie_status_prefix",
+      "value": "検出 Cookie 数: "
+    },
+    {
+      "name": "login_no_cookie_yet",
+      "value": "有効なセッションが未検出です。上で PKU IAAA ログインを完了してください。"
+    },
+    {
+      "name": "login_verifying",
+      "value": "ログイン状態を確認中..."
+    },
+    {
+      "name": "login_need_iaaa_tip",
+      "value": "ゲスト Cookie が検出されましたが /home がログイン画面へ遷移します。先に IAAA 認証を完了してください。"
+    },
+    {
+      "name": "login_current_url_prefix",
+      "value": "現在のページ: "
+    },
+    {
+      "name": "tab_topten",
+      "value": "人気 TOP10"
+    },
+    {
+      "name": "tab_boards",
+      "value": "板一覧"
+    },
+    {
+      "name": "tab_favorites",
+      "value": "お気に入り"
+    },
+    {
+      "name": "tab_settings",
+      "value": "設定"
+    },
+    {
+      "name": "offline_banner",
+      "value": "オフライン状態です。接続回復までキャッシュを表示します。"
+    },
+    {
+      "name": "home_placeholder_title",
+      "value": "Phase 0 検証中"
+    },
+    {
+      "name": "home_placeholder_desc",
+      "value": "検証済みアダプターのみを接続し、未確認の API は作成しません。"
+    },
+    {
+      "name": "boards_placeholder_title",
+      "value": "板ディレクトリ (M0.2 待機)"
+    },
+    {
+      "name": "boards_placeholder_desc",
+      "value": "認証済み板ディレクトリの形式確認待ちです。"
+    },
+    {
+      "name": "favorites_placeholder_title",
+      "value": "ローカルお気に入り (M1.4 待機)"
+    },
+    {
+      "name": "favorites_placeholder_desc",
+      "value": "MVP ではサーバー書き込みを行わず ArkData RDB に保存します。"
+    },
+    {
+      "name": "action_back",
+      "value": "戻る"
+    },
+    {
+      "name": "action_refresh",
+      "value": "更新"
+    },
+    {
+      "name": "action_retry",
+      "value": "再試行"
+    },
+    {
+      "name": "action_relogin",
+      "value": "再ログイン"
+    },
+    {
+      "name": "status_loading",
+      "value": "読み込み中..."
+    },
+    {
+      "name": "status_updating_cache",
+      "value": "バックグラウンド更新中..."
+    },
+    {
+      "name": "status_cooldown",
+      "value": "少し待ってから更新してください"
+    },
+    {
+      "name": "error_session_expired",
+      "value": "セッションが期限切れです。PKU IAAA で再ログインしてください。"
+    },
+    {
+      "name": "error_rate_limited",
+      "value": "リクエストが多すぎます。しばらくしてから再試行してください。"
+    },
+    {
+      "name": "error_load_failed",
+      "value": "読み込みに失敗しました。通信環境を確認してください。"
+    },
+    {
+      "name": "topten_section_title",
+      "value": "今日の TOP 10"
+    },
+    {
+      "name": "topten_empty",
+      "value": "TOP 10 スレッドを取得できませんでした。更新をお試しください。"
+    },
+    {
+      "name": "topten_hot_boards_title",
+      "value": "人気の板"
+    },
+    {
+      "name": "topten_reply_suffix",
+      "value": " 返信"
+    },
+    {
+      "name": "boards_search_placeholder",
+      "value": "板名または英字コードで検索"
+    },
+    {
+      "name": "boards_all_zones",
+      "value": "すべての区分"
+    },
+    {
+      "name": "boards_empty",
+      "value": "一致する板が見つかりません"
+    },
+    {
+      "name": "boards_view_zone_hint",
+      "value": "区分を見る"
+    },
+    {
+      "name": "boards_count_suffix",
+      "value": " 件"
+    },
+    {
+      "name": "board_pinned_badge",
+      "value": "固定"
+    },
+    {
+      "name": "board_threads_empty",
+      "value": "スレッドはありません"
+    },
+    {
+      "name": "board_load_more",
+      "value": "次のページを読み込む"
+    },
+    {
+      "name": "board_loading_more",
+      "value": "読み込み中..."
+    },
+    {
+      "name": "board_no_more",
+      "value": "表示可能なページはすべて読み込みました"
+    },
+    {
+      "name": "board_meta_online",
+      "value": "閲覧中"
+    },
+    {
+      "name": "board_meta_articles",
+      "value": "投稿数"
+    },
+    {
+      "name": "board_page_prefix",
+      "value": ""
+    },
+    {
+      "name": "board_page_sep",
+      "value": " / "
+    },
+    {
+      "name": "board_page_suffix",
+      "value": " ページ"
+    },
+    {
+      "name": "thread_preview_title",
+      "value": "スレッドプレビュー"
+    },
+    {
+      "name": "thread_preview_m14_title",
+      "value": "M1.4 本文パーサー待機中"
+    },
+    {
+      "name": "thread_preview_m14_desc",
+      "value": "匿名化された構造診断結果を hilog に出力しました。"
+    },
+    {
+      "name": "thread_preview_path_label",
+      "value": "パス: "
+    },
+    {
+      "name": "thread_preview_author_label",
+      "value": "投稿者: "
+    },
+    {
+      "name": "thread_preview_unknown_author",
+      "value": "不明"
+    },
+    {
+      "name": "thread_preview_inspect_busy",
+      "value": "構造診断を実行中 (M0.2c)..."
+    },
+    {
+      "name": "thread_preview_inspect_done",
+      "value": "構造診断を hilog [M02] に記録しました"
+    },
+    {
+      "name": "thread_detail_title",
+      "value": "スレッド"
+    },
+    {
+      "name": "thread_op_badge",
+      "value": "スレ主"
+    },
+    {
+      "name": "thread_filter_all",
+      "value": "全レス"
+    },
+    {
+      "name": "thread_filter_op",
+      "value": "スレ主のみ"
+    },
+    {
+      "name": "thread_layout_flat",
+      "value": "時系列"
+    },
+    {
+      "name": "thread_layout_tree",
+      "value": "ツリー"
+    },
+    {
+      "name": "thread_layout_hint_flat",
+      "value": "投稿時刻順に表示中"
+    },
+    {
+      "name": "thread_layout_hint_tree_prefix",
+      "value": "ツリー表示 · "
+    },
+    {
+      "name": "thread_layout_hint_tree_nested_suffix",
+      "value": " 件の返信をグループ化"
+    },
+    {
+      "name": "thread_layout_hint_tree_none",
+      "value": "すべて元投稿への直接返信です"
+    },
+    {
+      "name": "thread_reply_to_prefix",
+      "value": "返信先 "
+    },
+    {
+      "name": "thread_anonymous_author",
+      "value": "匿名"
+    },
+    {
+      "name": "thread_view_full_topic",
+      "value": "スレッド全体を見る"
+    },
+    {
+      "name": "thread_floor_suffix",
+      "value": "階"
+    },
+    {
+      "name": "thread_floor_op_main",
+      "value": "元投稿"
+    },
+    {
+      "name": "thread_quote_label",
+      "value": "引用"
+    },
+    {
+      "name": "thread_empty_floors",
+      "value": "表示できる投稿がありません"
+    },
+    {
+      "name": "thread_no_op_floors",
+      "value": "読み込み済みにスレ主の投稿がありません"
+    },
+    {
+      "name": "thread_load_more",
+      "value": "さらに返信を読み込む"
+    },
+    {
+      "name": "thread_loading_more",
+      "value": "読み込み中..."
+    },
+    {
+      "name": "thread_no_more_floors",
+      "value": "最終ページです"
+    },
+    {
+      "name": "thread_image_loading",
+      "value": "画像を読み込み中..."
+    },
+    {
+      "name": "thread_image_tap_to_load",
+      "value": "タップして画像を読み込む"
+    },
+    {
+      "name": "thread_image_load_failed",
+      "value": "画像読込失敗、タップで再試行"
+    },
+    {
+      "name": "thread_image_close",
+      "value": "画像を閉じる"
+    },
+    {
+      "name": "thread_open_web",
+      "value": "ブラウザで開く"
+    },
+    {
+      "name": "web_fallback_title",
+      "value": "公式 Web ビュー"
+    },
+    {
+      "name": "web_fallback_blocked",
+      "value": "非 BBS ドメイン遷移をブロック: "
+    },
+    {
+      "name": "search_title",
+      "value": "検索"
+    },
+    {
+      "name": "search_placeholder",
+      "value": "板名・キーワード・既読スレッドを検索"
+    },
+    {
+      "name": "search_tab_boards",
+      "value": "板検索"
+    },
+    {
+      "name": "search_tab_cached",
+      "value": "既読・保存"
+    },
+    {
+      "name": "search_tab_web",
+      "value": "Web 検索"
+    },
+    {
+      "name": "search_empty_prompt",
+      "value": "キーワードを入力してローカル板・履歴・保存を検索します。"
+    },
+    {
+      "name": "search_no_results",
+      "value": "一致がありません。「Web 検索」でお試しください。"
+    },
+    {
+      "name": "search_web_hint",
+      "value": "Web ページ内のリンクをタップするとネイティブ画面に戻ります。"
+    },
+    {
+      "name": "search_clear",
+      "value": "クリア"
+    },
+    {
+      "name": "thread_single_post_hint",
+      "value": "単一投稿表示です。上の「スレッド全体を見る」で全返信を表示できます。"
+    },
+    {
+      "name": "fav_action_add",
+      "value": "お気に入り"
+    },
+    {
+      "name": "fav_action_remove",
+      "value": "お気に入り解除"
+    },
+    {
+      "name": "fav_tab_threads",
+      "value": "保存スレッド"
+    },
+    {
+      "name": "fav_tab_boards",
+      "value": "保存板"
+    },
+    {
+      "name": "fav_empty_threads",
+      "value": "保存されたスレッドはありません。星アイコンから保存できます。"
+    },
+    {
+      "name": "fav_empty_boards",
+      "value": "保存された板はありません。星アイコンから保存できます。"
+    },
+    {
+      "name": "fav_local_note",
+      "value": "ローカルお気に入りは端末内 ArkData DB のみに保存され、サーバーには送信しません。"
+    },
+    {
+      "name": "settings_open_diagnostics",
+      "value": "Phase 0 診断コンソール"
+    },
+    {
+      "name": "diag_title",
+      "value": "Phase 0 M0.1 セッション・Cookie 診断"
+    },
+    {
+      "name": "diag_privacy_note",
+      "value": "プライバシー保護: ホスト/パスと Cookie 名のみ表示し、値は一切表示・記録しません。"
+    },
+    {
+      "name": "diag_cookie_names_label",
+      "value": "Cookie 名: "
+    },
+    {
+      "name": "diag_none",
+      "value": "(なし)"
+    },
+    {
+      "name": "diag_nav_trail_label",
+      "value": "安全な遷移履歴: "
+    },
+    {
+      "name": "diag_status_idle",
+      "value": "待機中 · 項目をタップして単発診断を実行"
+    },
+    {
+      "name": "diag_status_busy",
+      "value": "ネットワーク診断中..."
+    },
+    {
+      "name": "diag_login_redirect_warning",
+      "value": "注意: /home が /login へ遷移します。設定 → WebView ログインを先に完了してください。"
+    },
+    {
+      "name": "diag_btn_probe",
+      "value": "1. 認証済み RCP 診断"
+    },
+    {
+      "name": "diag_btn_flush",
+      "value": "2. Cookie をディスクに保存"
+    },
+    {
+      "name": "diag_btn_logout",
+      "value": "3. ログアウトして Cookie 全消去"
+    },
+    {
+      "name": "diag_btn_unauth_probe",
+      "value": "4. 未認証状態テスト (Cookie なし)"
+    },
+    {
+      "name": "diag_btn_m02_home",
+      "value": "5. M0.2 構造診断 (/home)"
+    },
+    {
+      "name": "diag_m02_running",
+      "value": "匿名化ページ構造を解析中..."
+    },
+    {
+      "name": "diag_m02_result_title",
+      "value": "M0.2 構造診断サマリー:"
+    },
+    {
+      "name": "diag_m02_follow_label",
+      "value": "検出された内部ルート:"
+    },
+    {
+      "name": "diag_unauth_result_title",
+      "value": "未認証テスト結果 (Cookie なし):"
+    },
+    {
+      "name": "diag_probe_running",
+      "value": "診断リクエスト送信中..."
+    },
+    {
+      "name": "diag_probe_result_title",
+      "value": "最新 RCP 診断結果 (匿名化):"
+    },
+    {
+      "name": "diag_flush_done",
+      "value": "saveCookieAsync() を実行しました。アプリ再起動で保持を確認できます。"
+    },
+    {
+      "name": "diag_logout_done",
+      "value": "すべての WebView・メモリ Cookie を消去しました。"
+    },
+    {
+      "name": "settings_title",
+      "value": "設定"
+    },
+    {
+      "name": "settings_section_account",
+      "value": "アカウントとセッション"
+    },
+    {
+      "name": "settings_auth_state_label",
+      "value": "ログイン状態: "
+    },
+    {
+      "name": "settings_state_authed",
+      "value": "セッション Cookie 有効"
+    },
+    {
+      "name": "settings_state_expired",
+      "value": "期限切れの可能性"
+    },
+    {
+      "name": "settings_state_guest",
+      "value": "未ログイン"
+    },
+    {
+      "name": "settings_open_login",
+      "value": "WebView ログインを開く"
+    },
+    {
+      "name": "settings_logout",
+      "value": "ログアウトして Cookie 消去"
+    },
+    {
+      "name": "settings_section_theme",
+      "value": "外観テーマ"
+    },
+    {
+      "name": "theme_system",
+      "value": "システム"
+    },
+    {
+      "name": "theme_light",
+      "value": "ライト"
+    },
+    {
+      "name": "theme_dark",
+      "value": "ダーク"
+    },
+    {
+      "name": "settings_section_font",
+      "value": "文字サイズ"
+    },
+    {
+      "name": "settings_section_image_policy",
+      "value": "画像自動読み込み"
+    },
+    {
+      "name": "image_policy_always",
+      "value": "常に自動"
+    },
+    {
+      "name": "image_policy_wifi",
+      "value": "Wi-Fi のみ"
+    },
+    {
+      "name": "image_policy_manual",
+      "value": "手動"
+    },
+    {
+      "name": "settings_section_cache",
+      "value": "キャッシュと保存"
+    },
+    {
+      "name": "settings_cache_clear",
+      "value": "閲覧・画像キャッシュを消去"
+    },
+    {
+      "name": "settings_cache_cleared",
+      "value": "ローカルキャッシュを消去しました (ログイン・お気に入りは保持)"
+    },
+    {
+      "name": "settings_cache_count_prefix",
+      "value": "キャッシュ済みページ: "
+    },
+    {
+      "name": "font_small",
+      "value": "小"
+    },
+    {
+      "name": "font_default",
+      "value": "標準"
+    },
+    {
+      "name": "font_large",
+      "value": "大"
+    },
+    {
+      "name": "font_xlarge",
+      "value": "特大"
+    },
+    {
+      "name": "font_preview_sample",
+      "value": "サイズプレビュー: 未名湖のほとりで快適な読書体験"
+    },
+    {
+      "name": "settings_section_about",
+      "value": "このアプリについて"
+    },
+    {
+      "name": "about_bundle_label",
+      "value": "バンドル: io.github.vdmont.pkubbs_unofficial"
+    },
+    {
+      "name": "about_version_label",
+      "value": "バージョン: 1.0.0-mvp (Phase 3 M3.1)"
+    },
+    {
+      "name": "about_license_label",
+      "value": "ライセンス: MIT License"
+    },
+    {
+      "name": "about_i18n_note",
+      "value": "多言語: 中国語・英語・韓国語・日本語および任意の OpenAI 互換翻訳に対応。"
+    },
+    {
+      "name": "about_breakpoint_label",
+      "value": "現在のブレークポイント: "
+    },
+    {
+      "name": "diag_btn_m20_spike",
+      "value": "6. M2.0 読取専用契約診断"
+    },
+    {
+      "name": "diag_m20_result_title",
+      "value": "M2.0 投稿・お気に入り・通知契約サマリー"
+    },
+    {
+      "name": "splash_checking_session",
+      "value": "セッションを確認中..."
+    },
+    {
+      "name": "boards_indexing_prefix",
+      "value": "全区分を索引中 ("
+    },
+    {
+      "name": "boards_indexing_sep",
+      "value": "/"
+    },
+    {
+      "name": "boards_indexing_suffix",
+      "value": ")..."
+    },
+    {
+      "name": "boards_search_all_zones_btn",
+      "value": "全区分から検索"
+    },
+    {
+      "name": "boards_indexed_count_prefix",
+      "value": "索引済み板数: "
+    },
+    {
+      "name": "login_close_reauth",
+      "value": "閉じて戻る"
+    },
+    {
+      "name": "fav_tab_server",
+      "value": "BBS クラウド"
+    },
+    {
+      "name": "fav_tab_local_threads",
+      "value": "ローカル投稿"
+    },
+    {
+      "name": "fav_tab_local_boards",
+      "value": "ローカル板"
+    },
+    {
+      "name": "fav_server_empty",
+      "value": "サーバーのお気に入りが見つかりません。ログイン後に更新してください。"
+    },
+    {
+      "name": "fav_server_import_btn",
+      "value": "ローカルに取込"
+    },
+    {
+      "name": "fav_server_imported_toast",
+      "value": "BBS お気に入りをローカルに取り込みました"
+    },
+    {
+      "name": "fav_server_today_prefix",
+      "value": "本日 "
+    },
+    {
+      "name": "fav_server_unread_badge",
+      "value": "新着"
+    },
+    {
+      "name": "fav_server_readonly_badge",
+      "value": "読取専用"
+    },
+    {
+      "name": "fav_server_note",
+      "value": "ヒント: 「BBS クラウド」は読取専用同期です。ローカル取込でオフライン閲覧できます。"
+    },
+    {
+      "name": "notif_title",
+      "value": "通知とメッセージ"
+    },
+    {
+      "name": "notif_filter_all",
+      "value": "すべて"
+    },
+    {
+      "name": "notif_filter_unread",
+      "value": "未読"
+    },
+    {
+      "name": "notif_empty",
+      "value": "通知はありません"
+    },
+    {
+      "name": "notif_open_web",
+      "value": "ブラウザで通知を開く"
+    },
+    {
+      "name": "notif_load_more",
+      "value": "さらに読み込む"
+    },
+    {
+      "name": "notif_loading_more",
+      "value": "読み込み中..."
+    },
+    {
+      "name": "notif_no_more",
+      "value": "すべての通知を表示しました"
+    },
+    {
+      "name": "settings_open_notifications",
+      "value": "通知と返信"
+    },
+    {
+      "name": "profile_verified_badge",
+      "value": "認証済み"
+    },
+    {
+      "name": "profile_posts_prefix",
+      "value": "投稿 "
+    },
+    {
+      "name": "profile_level_prefix",
+      "value": "レベル "
+    },
+    {
+      "name": "profile_default_nickname",
+      "value": "未名ユーザー"
+    },
+    {
+      "name": "profile_load_hint",
+      "value": "更新してアカウント情報を取得"
+    },
+    {
+      "name": "board_sort_time",
+      "value": "新着順"
+    },
+    {
+      "name": "board_sort_hot",
+      "value": "人気順"
+    },
+    {
+      "name": "board_feed_continuous",
+      "value": "連続"
+    },
+    {
+      "name": "board_feed_paged",
+      "value": "ページ"
+    },
+    {
+      "name": "board_hot_warming",
+      "value": "最近の人気投稿を集計中..."
+    },
+    {
+      "name": "board_loaded_count_prefix",
+      "value": "読込済 "
+    },
+    {
+      "name": "board_loaded_count_suffix",
+      "value": " 件"
+    },
+    {
+      "name": "board_prev_page",
+      "value": "前へ"
+    },
+    {
+      "name": "board_next_page",
+      "value": "次へ"
+    },
+    {
+      "name": "board_auto_loading",
+      "value": "投稿をさらに読み込み中..."
+    },
+    {
+      "name": "compose_title_new",
+      "value": "新規投稿"
+    },
+    {
+      "name": "compose_title_reply",
+      "value": "返信"
+    },
+    {
+      "name": "compose_preview_btn",
+      "value": "プレビュー"
+    },
+    {
+      "name": "compose_title_label",
+      "value": "タイトル"
+    },
+    {
+      "name": "compose_title_placeholder",
+      "value": "タイトルを入力（全角24文字/半角48文字以内）"
+    },
+    {
+      "name": "compose_title_limit_suffix",
+      "value": " / 24文字"
+    },
+    {
+      "name": "compose_title_too_long",
+      "value": "タイトルが24文字制限を超えています"
+    },
+    {
+      "name": "compose_body_placeholder",
+      "value": "本文を入力してください..."
+    },
+    {
+      "name": "compose_quote_toggle",
+      "value": "このレスを引用"
+    },
+    {
+      "name": "compose_notify_label",
+      "value": "返信通知を受け取る"
+    },
+    {
+      "name": "compose_noreply_label",
+      "value": "返信不可にする"
+    },
+    {
+      "name": "compose_anonymous_label",
+      "value": "匿名で投稿"
+    },
+    {
+      "name": "compose_draft_saved",
+      "value": "下書きを保存済み"
+    },
+    {
+      "name": "compose_draft_clear",
+      "value": "下書き削除"
+    },
+    {
+      "name": "compose_rules_title",
+      "value": "未名 BBS 投稿マナー"
+    },
+    {
+      "name": "compose_rules_body",
+      "value": "1週間以内に5板以上へのマルチポストは禁止です。重複投稿防止のため自動再試行は行いません。"
+    },
+    {
+      "name": "compose_confirm_title",
+      "value": "投稿内容の確認"
+    },
+    {
+      "name": "compose_confirm_warning",
+      "value": "確認すると bbs.pku.edu.cn へ1回のみ送信します（自動再試行なし）。"
+    },
+    {
+      "name": "compose_confirm_submit",
+      "value": "投稿する"
+    },
+    {
+      "name": "compose_confirm_back",
+      "value": "修正する"
+    },
+    {
+      "name": "compose_publishing",
+      "value": "投稿中..."
+    },
+    {
+      "name": "compose_err_empty_title",
+      "value": "タイトルを入力してください"
+    },
+    {
+      "name": "compose_err_empty_body",
+      "value": "本文を入力してください"
+    },
+    {
+      "name": "compose_err_title_too_long",
+      "value": "タイトルは24文字以内にしてください"
+    },
+    {
+      "name": "compose_err_publish_failed",
+      "value": "投稿失敗（下書き保持）: "
+    },
+    {
+      "name": "board_compose_new",
+      "value": "投稿"
+    },
+    {
+      "name": "thread_reply_btn",
+      "value": "返信"
+    },
+    {
+      "name": "thread_write_reply_hint",
+      "value": "返信を書く..."
+    },
+    {
+      "name": "thread_reply_disabled",
+      "value": "このスレッドは返信不可です"
+    },
+    {
+      "name": "compose_opt_anonymous",
+      "value": "匿名"
+    },
+    {
+      "name": "compose_opt_noreply",
+      "value": "返信不可"
+    },
+    {
+      "name": "compose_opt_notify",
+      "value": "通知あり"
+    },
+    {
+      "name": "compose_opt_none",
+      "value": "標準"
+    },
+    {
+      "name": "floor_action_like",
+      "value": "いいね"
+    },
+    {
+      "name": "floor_action_dislike",
+      "value": "よくないね"
+    },
+    {
+      "name": "floor_action_report",
+      "value": "通報"
+    },
+    {
+      "name": "floor_action_reply",
+      "value": "返信"
+    },
+    {
+      "name": "floor_action_reprint",
+      "value": "転載"
+    },
+    {
+      "name": "floor_action_corpus",
+      "value": "文集保存"
+    },
+    {
+      "name": "floor_action_close",
+      "value": "メニューを閉じる"
+    },
+    {
+      "name": "floor_liked_toast",
+      "value": "いいねしました"
+    },
+    {
+      "name": "floor_disliked_toast",
+      "value": "よくないねしました"
+    },
+    {
+      "name": "floor_reaction_cleared",
+      "value": "リアクションを取り消しました"
+    },
+    {
+      "name": "report_modal_title",
+      "value": "この投稿を通報"
+    },
+    {
+      "name": "report_note_placeholder",
+      "value": "補足説明（任意・最大200文字）"
+    },
+    {
+      "name": "report_submit_btn",
+      "value": "通報を送信"
+    },
+    {
+      "name": "report_success_toast",
+      "value": "通報を受け付けました"
+    },
+    {
+      "name": "report_repeated_toast",
+      "value": "すでに通報済みです"
+    },
+    {
+      "name": "report_loading_categories",
+      "value": "通報カテゴリを取得中..."
+    },
+    {
+      "name": "reprint_modal_title",
+      "value": "別の板に転載"
+    },
+    {
+      "name": "reprint_board_placeholder",
+      "value": "転載先の板名または英字コード"
+    },
+    {
+      "name": "reprint_submit_btn",
+      "value": "転載する"
+    },
+    {
+      "name": "reprint_success_toast",
+      "value": "転載しました"
+    },
+    {
+      "name": "corpus_modal_title",
+      "value": "個人文集に追加"
+    },
+    {
+      "name": "corpus_loading",
+      "value": "文集ディレクトリを取得中..."
+    },
+    {
+      "name": "corpus_empty",
+      "value": "個人文集がまだありません。Web 版で先に作成してください。"
+    },
+    {
+      "name": "corpus_submit_btn",
+      "value": "追加"
+    },
+    {
+      "name": "corpus_success_toast",
+      "value": "文集に追加しました"
+    },
+    {
+      "name": "action_cancel",
+      "value": "キャンセル"
+    },
+    {
+      "name": "action_submitting",
+      "value": "送信中..."
+    },
+    {
+      "name": "thread_tap_floor_hint",
+      "value": "投稿をタップしてメニュー表示"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "表示言語"
+    },
+    {
+      "name": "lang_system",
+      "value": "システム"
+    },
+    {
+      "name": "lang_zh",
+      "value": "中文"
+    },
+    {
+      "name": "lang_en",
+      "value": "English"
+    },
+    {
+      "name": "lang_ko",
+      "value": "한국어"
+    },
+    {
+      "name": "lang_ja",
+      "value": "日本語"
+    },
+    {
+      "name": "lang_restart_hint",
+      "value": "一部の画面はアプリ再起動後に完全に切り替わります。"
+    },
+    {
+      "name": "settings_section_translation",
+      "value": "コンテンツ翻訳 (OpenAI 互換)"
+    },
+    {
+      "name": "trans_enable_label",
+      "value": "スレッド翻訳を有効にする"
+    },
+    {
+      "name": "trans_target_label",
+      "value": "翻訳先言語"
+    },
+    {
+      "name": "trans_endpoint_label",
+      "value": "API Base URL"
+    },
+    {
+      "name": "trans_endpoint_placeholder",
+      "value": "https://api.openai.com/v1"
+    },
+    {
+      "name": "trans_model_label",
+      "value": "モデル名"
+    },
+    {
+      "name": "trans_model_placeholder",
+      "value": "gpt-4o-mini"
+    },
+    {
+      "name": "trans_apikey_label",
+      "value": "API Key"
+    },
+    {
+      "name": "trans_apikey_placeholder",
+      "value": "API Key を入力 (システムキーストアに安全保存)"
+    },
+    {
+      "name": "trans_apikey_saved",
+      "value": "API Key はシステムキーストアに保存済み"
+    },
+    {
+      "name": "trans_apikey_not_set",
+      "value": "API Key 未設定"
+    },
+    {
+      "name": "trans_save_btn",
+      "value": "設定を保存"
+    },
+    {
+      "name": "trans_clear_key_btn",
+      "value": "キーを消去"
+    },
+    {
+      "name": "trans_saved_toast",
+      "value": "翻訳設定を保存しました"
+    },
+    {
+      "name": "trans_cleared_toast",
+      "value": "API Key を消去しました"
+    },
+    {
+      "name": "trans_cache_count_prefix",
+      "value": "キャッシュ済み翻訳数: "
+    },
+    {
+      "name": "trans_cache_clear_btn",
+      "value": "翻訳キャッシュを消去"
+    },
+    {
+      "name": "trans_cache_cleared",
+      "value": "翻訳キャッシュを消去しました"
+    },
+    {
+      "name": "trans_privacy_note",
+      "value": "翻訳は Cookie なしの独立クライアントで HTTPS へ直接送信され、未名 BBS のログイン情報は含まれません。"
+    },
+    {
+      "name": "thread_translate_btn",
+      "value": "翻訳"
+    },
+    {
+      "name": "thread_translating",
+      "value": "翻訳中..."
+    },
+    {
+      "name": "thread_show_original",
+      "value": "原文を表示"
+    },
+    {
+      "name": "thread_translated_badge",
+      "value": "翻訳済み"
+    },
+    {
+      "name": "thread_translate_failed",
+      "value": "翻訳に失敗しました。API 設定を確認してください。"
+    },
+    {
+      "name": "trans_provider_label",
+      "value": "翻訳エンジン"
+    },
+    {
+      "name": "trans_provider_free",
+      "value": "無料オンライン (キー不要)"
+    },
+    {
+      "name": "trans_provider_openai",
+      "value": "OpenAI 互換 API"
+    },
+    {
+      "name": "trans_free_ready_note",
+      "value": "無料オンライン翻訳を内蔵（MyMemory 公開 API、キー不要、ローカルに自動キャッシュ）。長文は自動で分割翻訳されます。"
+    },
+    {
+      "name": "image_saved_toast",
+      "value": "画像をギャラリーに保存しました"
+    },
+    {
+      "name": "image_save_failed",
+      "value": "画像の保存に失敗しました"
+    },
+    {
+      "name": "image_share_btn",
+      "value": "画像を共有"
+    },
+    {
+      "name": "image_share_failed",
+      "value": "画像の共有に失敗しました"
+    },
+    {
+      "name": "offline_save_btn",
+      "value": "オフライン保存"
+    },
+    {
+      "name": "offline_saving",
+      "value": "保存中..."
+    },
+    {
+      "name": "offline_saved_btn",
+      "value": "保存済み"
+    },
+    {
+      "name": "offline_saved_toast",
+      "value": "オフライン閲覧用に保存しました"
+    },
+    {
+      "name": "offline_removed_toast",
+      "value": "オフラインコピーを削除しました"
+    },
+    {
+      "name": "offline_viewing_banner",
+      "value": "オフラインコピーを表示中 · 更新で最新を取得"
+    },
+    {
+      "name": "offline_empty_list",
+      "value": "オフライン保存された投稿はありません。\n投稿画面で「オフライン保存」をタップしてください。"
+    },
+    {
+      "name": "offline_local_note",
+      "value": "オフラインコピーは本文と画像を保持し、自動キャッシュ整理で削除されません。"
+    },
+    {
+      "name": "jump_floor_btn",
+      "value": "ジャンプ"
+    },
+    {
+      "name": "ascii_mono_btn",
+      "value": "等幅"
+    },
+    {
+      "name": "history_resume_prefix",
+      "value": "前回の続き #"
+    },
+    {
+      "name": "history_resume_go",
+      "value": "移動"
+    },
+    {
+      "name": "history_clear_btn",
+      "value": "履歴を消去"
+    },
+    {
+      "name": "history_empty_list",
+      "value": "閲覧履歴はありません。"
+    },
+    {
+      "name": "history_floor_prefix",
+      "value": "前回 #"
+    },
+    {
+      "name": "history_local_note",
+      "value": "閲覧履歴はこの端末内にのみ保存されます（最大200件）。"
+    },
+    {
+      "name": "jump_modal_title",
+      "value": "レス / ページへ移動"
+    },
+    {
+      "name": "jump_to_op",
+      "value": "先頭 / スレ主"
+    },
+    {
+      "name": "jump_to_bottom",
+      "value": "末尾"
+    },
+    {
+      "name": "jump_floor_placeholder",
+      "value": "番号を入力 (例: 5)"
+    },
+    {
+      "name": "jump_go_btn",
+      "value": "移動"
+    },
+    {
+      "name": "jump_page_placeholder",
+      "value": "ページ番号"
+    },
+    {
+      "name": "jump_page_go_btn",
+      "value": "移動"
+    },
+    {
+      "name": "fav_tab_local",
+      "value": "ローカル"
+    },
+    {
+      "name": "fav_tab_offline",
+      "value": "オフライン"
+    },
+    {
+      "name": "fav_tab_history",
+      "value": "履歴"
+    },
+    {
+      "name": "split_placeholder_title",
+      "value": "PKU BBS リーダー"
+    },
+    {
+      "name": "split_placeholder_desc",
+      "value": "左側から板または投稿を選択して閲覧を開始します。境界線をドラッグして幅を調整できます。"
+    },
+    {
+      "name": "split_placeholder_shortcuts",
+      "value": "Ctrl+1–4 タブ · Ctrl+F 検索 · Ctrl+R / F5 更新 · Esc 戻る"
+    },
+    {
+      "name": "settings_shortcuts_section",
+      "value": "キーボードショートカット（タブレット / PC）"
+    },
+    {
+      "name": "shortcut_tabs_label",
+      "value": "人気 / 板一覧 / お気に入り / 設定を切替"
+    },
+    {
+      "name": "shortcut_search_label",
+      "value": "検索を開く"
+    },
+    {
+      "name": "shortcut_refresh_label",
+      "value": "現在の一覧または投稿を更新"
+    },
+    {
+      "name": "shortcut_pages_label",
+      "value": "前のページ / 次のページ"
+    },
+    {
+      "name": "shortcut_back_label",
+      "value": "オーバーレイを閉じる / 戻る"
+    }
+  ]
+}

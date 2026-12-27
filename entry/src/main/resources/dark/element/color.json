@@ -12,6 +12,11 @@
     { "name": "text_on_accent", "value": "#0D1522" },
     { "name": "accent_primary", "value": "#6AA6F8" },
     { "name": "accent_danger", "value": "#EF5350" },
-    { "name": "border_subtle", "value": "#2B3342" }
+    { "name": "border_subtle", "value": "#2B3342" },
+    { "name": "glass_dock_bg", "value": "#C41A1E28" },
+    { "name": "glass_dock_tint", "value": "#40262E3E" },
+    { "name": "glass_dock_border", "value": "#33FFFFFF" },
+    { "name": "glass_wheel_bg", "value": "#E0181C24" },
+    { "name": "glass_wheel_item", "value": "#262C38" }
   ]
 }

@@ -58,6 +58,8 @@ export interface BoardInfo {
   description: string;
   onlineCount?: number;
   articleCount?: number;
+  readOnly?: boolean;
+  anonymous?: boolean;
 }
 
 export interface BoardZone {
@@ -126,6 +128,27 @@ export interface PostFloor {
   dislikes: number;
   imageUrls: string[];
   attachments: PostAttachment[];
+  canReply?: boolean;
+  postTitle?: string;
+  userReaction?: string;
+  canReact?: boolean;
+  showReactions?: boolean;
+}
+
+export interface PostReactionResult {
+  likes: number;
+  dislikes: number;
+  reaction: string;
+}
+
+export interface ReportCategory {
+  key: string;
+  label: string;
+}
+
+export interface CorpusDirectory {
+  id: string;
+  path: string;
 }
 
 export interface ThreadDetailPage {
@@ -140,6 +163,11 @@ export interface ThreadDetailPage {
   totalPages: number;
   hasMore: boolean;
   fetchedAt: number;
+  topicId?: string;
+  canReply?: boolean;
+  locked?: boolean;
+  noReply?: boolean;
+  boardAnonymous?: boolean;
 }
 
 export interface FavoriteBoardRecord {
@@ -156,6 +184,130 @@ export interface FavoriteThreadRecord {
   boardName: string;
   author: string;
   savedAt: number;
+}
+
+export interface OfflineThreadRecord {
+  detailPath: string;
+  title: string;
+  boardSlug: string;
+  boardName: string;
+  author: string;
+  postCount: number;
+  imageCount: number;
+  bytes: number;
+  savedAt: number;
+  payloadJson: string;
+}
+
+export interface ReadingHistoryRecord {
+  detailPath: string;
+  title: string;
+  boardSlug: string;
+  boardName: string;
+  author: string;
+  lastFloor: number;
+  totalFloors: number;
+  lastReadAt: number;
+}
+
+export type DeepLinkKind = 'thread' | 'board';
+
+export interface DeepLinkTarget {
+  kind: DeepLinkKind;
+  path: string;
+  slug: string;
+  titleHint: string;
+}
+
+export interface UserProfileSummary {
+  uid: string;
+  nickname: string;
+  avatarUrl: string;
+  level: string;
+  postCount: number;
+  verified: boolean;
+  institution: string;
+  unreadCount: number;
+  fetchedAt: number;
+}
+
+export interface ServerFavoriteBoard {
+  slug: string;
+  name: string;
+  description: string;
+  todayCount: number;
+  readOnly: boolean;
+  unread: boolean;
+  lastPostTitle: string;
+  lastPostPath: string;
+  lastPostAuthor: string;
+  lastPostAt: string;
+}
+
+export interface NotificationFilterOption {
+  label: string;
+  filterParam: string;
+  active: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  kind: string;
+  title: string;
+  excerpt: string;
+  actorName: string;
+  actorAvatarUrl: string;
+  targetPath: string;
+  createdAt: string;
+  unread: boolean;
+}
+
+export interface NotificationsPage {
+  filter: string;
+  filters: NotificationFilterOption[];
+  items: NotificationItem[];
+  currentPage: number;
+  totalPages: number;
+  totalCount: number;
+  unreadCount: number;
+  hasMore: boolean;
+  fetchedAt: number;
+}
+
+export interface ComposeDraftRecord {
+  draftKey: string;
+  title: string;
+  body: string;
+  submissionKey: string;
+  notifyReplies: boolean;
+  anonymous: boolean;
+  noReply: boolean;
+  updatedAt: number;
+}
+
+export interface CreateTopicRequest {
+  boardSlug: string;
+  title: string;
+  plainBody: string;
+  notifyReplies: boolean;
+  anonymous: boolean;
+  noReply: boolean;
+  submissionKey: string;
+}
+
+export interface CreateReplyRequest {
+  topicId: string;
+  title: string;
+  plainBody: string;
+  parentPostId: string;
+  quoteEnabled: boolean;
+  notifyReplies: boolean;
+  anonymous: boolean;
+  submissionKey: string;
+}
+
+export interface PublishPostResult {
+  location: string;
 }
 
 export interface BbsRepository {

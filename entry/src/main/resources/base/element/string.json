@@ -1,173 +1,1392 @@
 {
   "string": [
-    { "name": "module_desc", "value": "非官方未名 BBS 鸿蒙客户端主模块" },
-    { "name": "EntryAbility_desc", "value": "未名阅读 (非官方) 主入口" },
-    { "name": "EntryAbility_label", "value": "未名阅读 (非官方)" },
-    { "name": "unofficial_badge", "value": "非官方第三方客户端" },
-    { "name": "unofficial_banner_short", "value": "非官方客户端 · 与北京大学及未名 BBS 无隶属关系" },
-    { "name": "disclaimer_title", "value": "非官方客户端声明" },
-    { "name": "disclaimer_body_affiliation", "value": "本应用为独立开源的第三方 HarmonyOS 客户端，与北京大学及北大未名 BBS 官方无任何隶属、授权或合作关系。" },
-    { "name": "disclaimer_body_privacy", "value": "登录过程直接通过内置 WebView 访问官方未名 BBS / 北大 IAAA 统一身份认证页面，仅管理域名隔离的会话 Cookie。本应用绝不收集、读取或保存明文密码。" },
-    { "name": "disclaimer_body_license", "value": "当前阶段为只读 MVP 联调版，基于 MIT 许可证开源，不含广告与任何第三方统计。" },
-    { "name": "disclaimer_accept_btn", "value": "我已知晓并继续" },
-    { "name": "login_title", "value": "通过官方网页登录" },
-    { "name": "login_hint", "value": "未名 BBS 仅限登录用户阅读内容。请在下方官方网页完成 IAAA 认证，随后点击“同步 Cookie 并验证”。" },
-    { "name": "login_reload", "value": "刷新" },
-    { "name": "login_clear", "value": "清空" },
-    { "name": "login_sync_btn", "value": "同步 Cookie 并验证" },
-    { "name": "login_enter_shell", "value": "进入诊断与主界面" },
-    { "name": "login_blocked_prefix", "value": "已拦截非白名单域名跳转：" },
-    { "name": "login_cookie_status_prefix", "value": "已检测 Cookie 数量：" },
-    { "name": "login_no_cookie_yet", "value": "尚未检测到有效登录会话，请在网页完成 PKU IAAA 登录。" },
-    { "name": "login_verifying", "value": "正在验证登录状态..." },
-    { "name": "login_need_iaaa_tip", "value": "检测到游客 Cookie，但 /home 仍跳转至登录页，请先完成 IAAA 登录。" },
-    { "name": "login_current_url_prefix", "value": "当前页：" },
-    { "name": "tab_topten", "value": "十大热门" },
-    { "name": "tab_boards", "value": "版面" },
-    { "name": "tab_favorites", "value": "收藏" },
-    { "name": "tab_settings", "value": "设置" },
-    { "name": "offline_banner", "value": "当前处于离线状态，网络恢复后可继续拉取内容。" },
-    { "name": "home_placeholder_title", "value": "Phase 0 接口验证进行中" },
-    { "name": "home_placeholder_desc", "value": "遵循“先验证后编码”原则，十大热门、版面与帖子数据适配器将在 Phase 0 (M0.1 / M0.2) 真机或模拟器验证后接入，绝不伪造接口数据。" },
-    { "name": "boards_placeholder_title", "value": "版面目录（待 M0.2 验证）" },
-    { "name": "boards_placeholder_desc", "value": "等待确认已登录状态下版面目录及列表的数据格式（JSON 或 HTML）。" },
-    { "name": "favorites_placeholder_title", "value": "本地收藏（待 M1.4 接入）" },
-    { "name": "favorites_placeholder_desc", "value": "MVP 将使用 ArkData 关系型数据库保存本地收藏版面与帖子，不向服务器写入数据。" },
-    { "name": "action_back", "value": "返回" },
-    { "name": "action_refresh", "value": "刷新" },
-    { "name": "action_retry", "value": "重试" },
-    { "name": "action_relogin", "value": "重新登录" },
-    { "name": "status_loading", "value": "正在加载..." },
-    { "name": "status_updating_cache", "value": "正在后台更新..." },
-    { "name": "status_cooldown", "value": "请稍候再刷新" },
-    { "name": "error_session_expired", "value": "登录会话已过期，请重新完成 PKU IAAA 登录。" },
-    { "name": "error_rate_limited", "value": "请求过于频繁，请稍后再试。" },
-    { "name": "error_load_failed", "value": "加载失败，请检查网络或重试。" },
-    { "name": "topten_section_title", "value": "今日十大" },
-    { "name": "topten_empty", "value": "暂未获取到十大热门帖子，请点击刷新重试。" },
-    { "name": "topten_hot_boards_title", "value": "热门版面" },
-    { "name": "topten_reply_suffix", "value": "回复" },
-    { "name": "boards_search_placeholder", "value": "搜索版面名称或英文代号" },
-    { "name": "boards_all_zones", "value": "全部版区" },
-    { "name": "boards_empty", "value": "没有匹配的版面" },
-    { "name": "boards_view_zone_hint", "value": "查看版区" },
-    { "name": "boards_count_suffix", "value": "个版面" },
-    { "name": "board_pinned_badge", "value": "置顶" },
-    { "name": "board_threads_empty", "value": "当前版面暂无帖子" },
-    { "name": "board_load_more", "value": "加载下一页" },
-    { "name": "board_loading_more", "value": "正在加载下一页..." },
-    { "name": "board_no_more", "value": "已加载全部当前可见页面" },
-    { "name": "board_meta_online", "value": "在线" },
-    { "name": "board_meta_articles", "value": "文章" },
-    { "name": "board_page_prefix", "value": "第" },
-    { "name": "board_page_sep", "value": "页 / 共" },
-    { "name": "board_page_suffix", "value": "页" },
-    { "name": "thread_preview_title", "value": "帖子详情预览" },
-    { "name": "thread_preview_m14_title", "value": "M1.4 正文与楼层解析待接入" },
-    { "name": "thread_preview_m14_desc", "value": "本页面已自动执行一次低频脱敏结构探测（仅向 hilog 输出标签骨架与字段名，不含正文与个人信息），以便下一阶段接入真实楼层、引用块、图片与只看楼主功能。" },
-    { "name": "thread_preview_path_label", "value": "站内路径：" },
-    { "name": "thread_preview_author_label", "value": "作者：" },
-    { "name": "thread_preview_unknown_author", "value": "未提供" },
-    { "name": "thread_preview_inspect_busy", "value": "正在执行脱敏结构探测 (M0.2c)..." },
-    { "name": "thread_preview_inspect_done", "value": "脱敏结构探测完成，已写入 hilog [M02]" },
-    { "name": "thread_detail_title", "value": "帖子正文" },
-    { "name": "thread_op_badge", "value": "楼主" },
-    { "name": "thread_filter_all", "value": "全部楼层" },
-    { "name": "thread_filter_op", "value": "只看楼主" },
-    { "name": "thread_layout_flat", "value": "按时间" },
-    { "name": "thread_layout_tree", "value": "楼层树" },
-    { "name": "thread_layout_hint_flat", "value": "当前按发布时间排序" },
-    { "name": "thread_layout_hint_tree_prefix", "value": "已切换为楼层树 · " },
-    { "name": "thread_layout_hint_tree_nested_suffix", "value": " 条嵌套回复已归组" },
-    { "name": "thread_layout_hint_tree_none", "value": "当前楼层均为直接回复主楼" },
-    { "name": "thread_reply_to_prefix", "value": "回复" },
-    { "name": "thread_anonymous_author", "value": "匿名用户" },
-    { "name": "thread_view_full_topic", "value": "查看完整主题" },
-    { "name": "thread_floor_suffix", "value": "楼" },
-    { "name": "thread_floor_op_main", "value": "主楼" },
-    { "name": "thread_quote_label", "value": "引用" },
-    { "name": "thread_empty_floors", "value": "暂无可显示的楼层内容" },
-    { "name": "thread_no_op_floors", "value": "当前已加载楼层中没有楼主发言" },
-    { "name": "thread_load_more", "value": "加载下一页回复" },
-    { "name": "thread_loading_more", "value": "正在加载下一页..." },
-    { "name": "thread_no_more_floors", "value": "已到达最后一页" },
-    { "name": "thread_image_loading", "value": "正在加载图片..." },
-    { "name": "thread_image_tap_to_load", "value": "点击加载图片" },
-    { "name": "thread_image_load_failed", "value": "图片加载失败，点击重试" },
-    { "name": "thread_image_close", "value": "关闭图片" },
-    { "name": "thread_open_web", "value": "在网页中打开原帖" },
-    { "name": "web_fallback_title", "value": "官方网页视图" },
-    { "name": "web_fallback_blocked", "value": "已拦截非 BBS 域名跳转：" },
-    { "name": "search_title", "value": "搜索" },
-    { "name": "search_placeholder", "value": "输入版面名、关键词或帖子内容" },
-    { "name": "search_tab_boards", "value": "搜版面" },
-    { "name": "search_tab_cached", "value": "已读与收藏" },
-    { "name": "search_tab_web", "value": "站内网页搜索" },
-    { "name": "search_empty_prompt", "value": "输入关键词即可即时检索本地版面、已读帖子与收藏。" },
-    { "name": "search_no_results", "value": "未找到匹配结果，可切换“站内网页搜索”在线查找。" },
-    { "name": "search_web_hint", "value": "点按网页中的版面或帖子链接，将自动切回原生阅读界面。" },
-    { "name": "search_clear", "value": "清除" },
-    { "name": "thread_single_post_hint", "value": "当前为单帖视图，可点击上方“查看完整主题”浏览全部回复。" },
-    { "name": "fav_action_add", "value": "收藏" },
-    { "name": "fav_action_remove", "value": "取消收藏" },
-    { "name": "fav_tab_threads", "value": "收藏的帖子" },
-    { "name": "fav_tab_boards", "value": "收藏的版面" },
-    { "name": "fav_empty_threads", "value": "还没有本地收藏的帖子，在帖子详情右上角点星标即可保存。" },
-    { "name": "fav_empty_boards", "value": "还没有本地收藏的版面，在版面顶部点星标即可保存。" },
-    { "name": "fav_local_note", "value": "所有收藏仅保存于本机 ArkData 数据库，不向服务器写入数据。" },
-    { "name": "settings_open_diagnostics", "value": "Phase 0 开发者诊断控制台" },
-    { "name": "diag_title", "value": "Phase 0 M0.1 会话与 Cookie 诊断" },
-    { "name": "diag_privacy_note", "value": "隐私保护：仅展示域名/路径（已去除 query 参数）及 Cookie 名称，绝不显示或记录 Cookie 值。" },
-    { "name": "diag_cookie_names_label", "value": "Cookie 名称：" },
-    { "name": "diag_none", "value": "（无）" },
-    { "name": "diag_nav_trail_label", "value": "安全导航轨迹：" },
-    { "name": "diag_status_idle", "value": "就绪 · 点按任一诊断操作执行单次低频请求" },
-    { "name": "diag_status_busy", "value": "正在执行网络探测，请稍候..." },
-    { "name": "diag_login_redirect_warning", "value": "注意：/home 重定向到了 /login（当前为游客 Cookie）。请先点击“设置 → 打开 WebView 登录页”完成 PKU IAAA 登录后再探测。" },
-    { "name": "diag_btn_probe", "value": "1. RCP 携带 Cookie 请求探测" },
-    { "name": "diag_btn_flush", "value": "2. 持久化 Cookie 到磁盘" },
-    { "name": "diag_btn_logout", "value": "3. 退出登录并清空全部 Cookie" },
-    { "name": "diag_btn_unauth_probe", "value": "4. 测试未登录特征 (零 Cookie)" },
-    { "name": "diag_btn_m02_home", "value": "5. 运行 M0.2 结构探测 (/home)" },
-    { "name": "diag_m02_running", "value": "正在分析脱敏页面结构..." },
-    { "name": "diag_m02_result_title", "value": "M0.2 脱敏结构摘要（不含帖子正文与隐私）：" },
-    { "name": "diag_m02_follow_label", "value": "发现的站内入口（点按单个探测结构）：" },
-    { "name": "diag_unauth_result_title", "value": "未登录/过期探测结果（零 Cookie）：" },
-    { "name": "diag_probe_running", "value": "正在发起探测请求..." },
-    { "name": "diag_probe_result_title", "value": "最近一次 RCP 探测结果（已脱敏）：" },
-    { "name": "diag_flush_done", "value": "已触发 saveCookieAsync()，可重启模拟器应用验证冷启动持久化。" },
-    { "name": "diag_logout_done", "value": "已清空全部 WebView 及内存 Cookie，已回到未登录状态。" },
-    { "name": "settings_title", "value": "设置" },
-    { "name": "settings_section_account", "value": "账号与会话" },
-    { "name": "settings_auth_state_label", "value": "当前登录状态：" },
-    { "name": "settings_state_authed", "value": "已检测到会话 Cookie" },
-    { "name": "settings_state_expired", "value": "会话可能已过期" },
-    { "name": "settings_state_guest", "value": "未登录" },
-    { "name": "settings_open_login", "value": "打开 WebView 登录页" },
-    { "name": "settings_logout", "value": "退出登录并清空 Cookie" },
-    { "name": "settings_section_theme", "value": "外观主题" },
-    { "name": "theme_system", "value": "跟随系统" },
-    { "name": "theme_light", "value": "浅色" },
-    { "name": "theme_dark", "value": "深色" },
-    { "name": "settings_section_font", "value": "阅读字号" },
-    { "name": "settings_section_image_policy", "value": "图片加载策略" },
-    { "name": "image_policy_always", "value": "始终自动" },
-    { "name": "image_policy_wifi", "value": "仅 Wi-Fi" },
-    { "name": "image_policy_manual", "value": "手动点按" },
-    { "name": "settings_section_cache", "value": "缓存与存储" },
-    { "name": "settings_cache_clear", "value": "清空阅读与图片缓存" },
-    { "name": "settings_cache_cleared", "value": "已清空本地阅读缓存与图片缓存（不影响登录与收藏）" },
-    { "name": "settings_cache_count_prefix", "value": "当前已缓存页面数：" },
-    { "name": "font_small", "value": "小" },
-    { "name": "font_default", "value": "标准" },
-    { "name": "font_large", "value": "大" },
-    { "name": "font_xlarge", "value": "超大" },
-    { "name": "font_preview_sample", "value": "字号预览：未名湖畔阅读体验测试文字" },
-    { "name": "settings_section_about", "value": "关于与声明" },
-    { "name": "about_bundle_label", "value": "包名：io.github.vdmont.pkubbs_unofficial" },
-    { "name": "about_version_label", "value": "版本：1.0.0-mvp (Phase 1 只读 MVP)" },
-    { "name": "about_license_label", "value": "开源协议：MIT License" },
-    { "name": "about_i18n_note", "value": "国际化：MVP 为简体中文，已预留资源与 TranslationProvider 接口。" },
-    { "name": "about_breakpoint_label", "value": "当前响应式断点：" }
+    {
+      "name": "module_desc",
+      "value": "非官方未名 BBS 鸿蒙客户端主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "未名阅读 (非官方) 主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "未名阅读 (非官方)"
+    },
+    {
+      "name": "unofficial_badge",
+      "value": "非官方第三方客户端"
+    },
+    {
+      "name": "unofficial_banner_short",
+      "value": "非官方客户端 · 与北京大学及未名 BBS 无隶属关系"
+    },
+    {
+      "name": "disclaimer_title",
+      "value": "非官方客户端声明"
+    },
+    {
+      "name": "disclaimer_body_affiliation",
+      "value": "本应用为独立开源的第三方 HarmonyOS 客户端，与北京大学及北大未名 BBS 官方无任何隶属、授权或合作关系。"
+    },
+    {
+      "name": "disclaimer_body_privacy",
+      "value": "登录过程直接通过内置 WebView 访问官方未名 BBS / 北大 IAAA 统一身份认证页面，仅管理域名隔离的会话 Cookie。本应用绝不收集、读取或保存明文密码。"
+    },
+    {
+      "name": "disclaimer_body_license",
+      "value": "当前阶段为只读 MVP 联调版，基于 MIT 许可证开源，不含广告与任何第三方统计。"
+    },
+    {
+      "name": "disclaimer_accept_btn",
+      "value": "我已知晓并继续"
+    },
+    {
+      "name": "login_title",
+      "value": "通过官方网页登录"
+    },
+    {
+      "name": "login_hint",
+      "value": "未名 BBS 仅限登录用户阅读内容。请在下方官方网页完成 IAAA 认证，随后点击“同步 Cookie 并验证”。"
+    },
+    {
+      "name": "login_reload",
+      "value": "刷新"
+    },
+    {
+      "name": "login_clear",
+      "value": "清空"
+    },
+    {
+      "name": "login_sync_btn",
+      "value": "同步 Cookie 并验证"
+    },
+    {
+      "name": "login_enter_shell",
+      "value": "进入诊断与主界面"
+    },
+    {
+      "name": "login_blocked_prefix",
+      "value": "已拦截非白名单域名跳转："
+    },
+    {
+      "name": "login_cookie_status_prefix",
+      "value": "已检测 Cookie 数量："
+    },
+    {
+      "name": "login_no_cookie_yet",
+      "value": "尚未检测到有效登录会话，请在网页完成 PKU IAAA 登录。"
+    },
+    {
+      "name": "login_verifying",
+      "value": "正在验证登录状态..."
+    },
+    {
+      "name": "login_need_iaaa_tip",
+      "value": "检测到游客 Cookie，但 /home 仍跳转至登录页，请先完成 IAAA 登录。"
+    },
+    {
+      "name": "login_current_url_prefix",
+      "value": "当前页："
+    },
+    {
+      "name": "tab_topten",
+      "value": "十大热门"
+    },
+    {
+      "name": "tab_boards",
+      "value": "版面"
+    },
+    {
+      "name": "tab_favorites",
+      "value": "收藏"
+    },
+    {
+      "name": "tab_settings",
+      "value": "设置"
+    },
+    {
+      "name": "offline_banner",
+      "value": "当前处于离线状态，网络恢复后可继续拉取内容。"
+    },
+    {
+      "name": "home_placeholder_title",
+      "value": "Phase 0 接口验证进行中"
+    },
+    {
+      "name": "home_placeholder_desc",
+      "value": "遵循“先验证后编码”原则，十大热门、版面与帖子数据适配器将在 Phase 0 (M0.1 / M0.2) 真机或模拟器验证后接入，绝不伪造接口数据。"
+    },
+    {
+      "name": "boards_placeholder_title",
+      "value": "版面目录（待 M0.2 验证）"
+    },
+    {
+      "name": "boards_placeholder_desc",
+      "value": "等待确认已登录状态下版面目录及列表的数据格式（JSON 或 HTML）。"
+    },
+    {
+      "name": "favorites_placeholder_title",
+      "value": "本地收藏（待 M1.4 接入）"
+    },
+    {
+      "name": "favorites_placeholder_desc",
+      "value": "MVP 将使用 ArkData 关系型数据库保存本地收藏版面与帖子，不向服务器写入数据。"
+    },
+    {
+      "name": "action_back",
+      "value": "返回"
+    },
+    {
+      "name": "action_refresh",
+      "value": "刷新"
+    },
+    {
+      "name": "action_retry",
+      "value": "重试"
+    },
+    {
+      "name": "action_relogin",
+      "value": "重新登录"
+    },
+    {
+      "name": "status_loading",
+      "value": "正在加载..."
+    },
+    {
+      "name": "status_updating_cache",
+      "value": "正在后台更新..."
+    },
+    {
+      "name": "status_cooldown",
+      "value": "请稍候再刷新"
+    },
+    {
+      "name": "error_session_expired",
+      "value": "登录会话已过期，请重新完成 PKU IAAA 登录。"
+    },
+    {
+      "name": "error_rate_limited",
+      "value": "请求过于频繁，请稍后再试。"
+    },
+    {
+      "name": "error_load_failed",
+      "value": "加载失败，请检查网络或重试。"
+    },
+    {
+      "name": "topten_section_title",
+      "value": "今日十大"
+    },
+    {
+      "name": "topten_empty",
+      "value": "暂未获取到十大热门帖子，请点击刷新重试。"
+    },
+    {
+      "name": "topten_hot_boards_title",
+      "value": "热门版面"
+    },
+    {
+      "name": "topten_reply_suffix",
+      "value": "回复"
+    },
+    {
+      "name": "boards_search_placeholder",
+      "value": "搜索版面名称或英文代号"
+    },
+    {
+      "name": "boards_all_zones",
+      "value": "全部版区"
+    },
+    {
+      "name": "boards_empty",
+      "value": "没有匹配的版面"
+    },
+    {
+      "name": "boards_view_zone_hint",
+      "value": "查看版区"
+    },
+    {
+      "name": "boards_count_suffix",
+      "value": "个版面"
+    },
+    {
+      "name": "board_pinned_badge",
+      "value": "置顶"
+    },
+    {
+      "name": "board_threads_empty",
+      "value": "当前版面暂无帖子"
+    },
+    {
+      "name": "board_load_more",
+      "value": "加载下一页"
+    },
+    {
+      "name": "board_loading_more",
+      "value": "正在加载下一页..."
+    },
+    {
+      "name": "board_no_more",
+      "value": "已加载全部当前可见页面"
+    },
+    {
+      "name": "board_meta_online",
+      "value": "在线"
+    },
+    {
+      "name": "board_meta_articles",
+      "value": "文章"
+    },
+    {
+      "name": "board_page_prefix",
+      "value": "第"
+    },
+    {
+      "name": "board_page_sep",
+      "value": "页 / 共"
+    },
+    {
+      "name": "board_page_suffix",
+      "value": "页"
+    },
+    {
+      "name": "thread_preview_title",
+      "value": "帖子详情预览"
+    },
+    {
+      "name": "thread_preview_m14_title",
+      "value": "M1.4 正文与楼层解析待接入"
+    },
+    {
+      "name": "thread_preview_m14_desc",
+      "value": "本页面已自动执行一次低频脱敏结构探测（仅向 hilog 输出标签骨架与字段名，不含正文与个人信息），以便下一阶段接入真实楼层、引用块、图片与只看楼主功能。"
+    },
+    {
+      "name": "thread_preview_path_label",
+      "value": "站内路径："
+    },
+    {
+      "name": "thread_preview_author_label",
+      "value": "作者："
+    },
+    {
+      "name": "thread_preview_unknown_author",
+      "value": "未提供"
+    },
+    {
+      "name": "thread_preview_inspect_busy",
+      "value": "正在执行脱敏结构探测 (M0.2c)..."
+    },
+    {
+      "name": "thread_preview_inspect_done",
+      "value": "脱敏结构探测完成，已写入 hilog [M02]"
+    },
+    {
+      "name": "thread_detail_title",
+      "value": "帖子正文"
+    },
+    {
+      "name": "thread_op_badge",
+      "value": "楼主"
+    },
+    {
+      "name": "thread_filter_all",
+      "value": "全部楼层"
+    },
+    {
+      "name": "thread_filter_op",
+      "value": "只看楼主"
+    },
+    {
+      "name": "thread_layout_flat",
+      "value": "按时间"
+    },
+    {
+      "name": "thread_layout_tree",
+      "value": "楼层树"
+    },
+    {
+      "name": "thread_layout_hint_flat",
+      "value": "当前按发布时间排序"
+    },
+    {
+      "name": "thread_layout_hint_tree_prefix",
+      "value": "已切换为楼层树 · "
+    },
+    {
+      "name": "thread_layout_hint_tree_nested_suffix",
+      "value": " 条嵌套回复已归组"
+    },
+    {
+      "name": "thread_layout_hint_tree_none",
+      "value": "当前楼层均为直接回复主楼"
+    },
+    {
+      "name": "thread_reply_to_prefix",
+      "value": "回复"
+    },
+    {
+      "name": "thread_anonymous_author",
+      "value": "匿名用户"
+    },
+    {
+      "name": "thread_view_full_topic",
+      "value": "查看完整主题"
+    },
+    {
+      "name": "thread_floor_suffix",
+      "value": "楼"
+    },
+    {
+      "name": "thread_floor_op_main",
+      "value": "主楼"
+    },
+    {
+      "name": "thread_quote_label",
+      "value": "引用"
+    },
+    {
+      "name": "thread_empty_floors",
+      "value": "暂无可显示的楼层内容"
+    },
+    {
+      "name": "thread_no_op_floors",
+      "value": "当前已加载楼层中没有楼主发言"
+    },
+    {
+      "name": "thread_load_more",
+      "value": "加载下一页回复"
+    },
+    {
+      "name": "thread_loading_more",
+      "value": "正在加载下一页..."
+    },
+    {
+      "name": "thread_no_more_floors",
+      "value": "已到达最后一页"
+    },
+    {
+      "name": "thread_image_loading",
+      "value": "正在加载图片..."
+    },
+    {
+      "name": "thread_image_tap_to_load",
+      "value": "点击加载图片"
+    },
+    {
+      "name": "thread_image_load_failed",
+      "value": "图片加载失败，点击重试"
+    },
+    {
+      "name": "thread_image_close",
+      "value": "关闭图片"
+    },
+    {
+      "name": "thread_open_web",
+      "value": "在网页中打开原帖"
+    },
+    {
+      "name": "web_fallback_title",
+      "value": "官方网页视图"
+    },
+    {
+      "name": "web_fallback_blocked",
+      "value": "已拦截非 BBS 域名跳转："
+    },
+    {
+      "name": "search_title",
+      "value": "搜索"
+    },
+    {
+      "name": "search_placeholder",
+      "value": "输入版面名、关键词或帖子内容"
+    },
+    {
+      "name": "search_tab_boards",
+      "value": "搜版面"
+    },
+    {
+      "name": "search_tab_cached",
+      "value": "已读与收藏"
+    },
+    {
+      "name": "search_tab_web",
+      "value": "站内网页搜索"
+    },
+    {
+      "name": "search_empty_prompt",
+      "value": "输入关键词即可即时检索本地版面、已读帖子与收藏。"
+    },
+    {
+      "name": "search_no_results",
+      "value": "未找到匹配结果，可切换“站内网页搜索”在线查找。"
+    },
+    {
+      "name": "search_web_hint",
+      "value": "点按网页中的版面或帖子链接，将自动切回原生阅读界面。"
+    },
+    {
+      "name": "search_clear",
+      "value": "清除"
+    },
+    {
+      "name": "thread_single_post_hint",
+      "value": "当前为单帖视图，可点击上方“查看完整主题”浏览全部回复。"
+    },
+    {
+      "name": "fav_action_add",
+      "value": "收藏"
+    },
+    {
+      "name": "fav_action_remove",
+      "value": "取消收藏"
+    },
+    {
+      "name": "fav_tab_threads",
+      "value": "收藏的帖子"
+    },
+    {
+      "name": "fav_tab_boards",
+      "value": "收藏的版面"
+    },
+    {
+      "name": "fav_empty_threads",
+      "value": "还没有本地收藏的帖子，在帖子详情右上角点星标即可保存。"
+    },
+    {
+      "name": "fav_empty_boards",
+      "value": "还没有本地收藏的版面，在版面顶部点星标即可保存。"
+    },
+    {
+      "name": "fav_local_note",
+      "value": "所有收藏仅保存于本机 ArkData 数据库，不向服务器写入数据。"
+    },
+    {
+      "name": "settings_open_diagnostics",
+      "value": "Phase 0 开发者诊断控制台"
+    },
+    {
+      "name": "diag_title",
+      "value": "Phase 0 M0.1 会话与 Cookie 诊断"
+    },
+    {
+      "name": "diag_privacy_note",
+      "value": "隐私保护：仅展示域名/路径（已去除 query 参数）及 Cookie 名称，绝不显示或记录 Cookie 值。"
+    },
+    {
+      "name": "diag_cookie_names_label",
+      "value": "Cookie 名称："
+    },
+    {
+      "name": "diag_none",
+      "value": "（无）"
+    },
+    {
+      "name": "diag_nav_trail_label",
+      "value": "安全导航轨迹："
+    },
+    {
+      "name": "diag_status_idle",
+      "value": "就绪 · 点按任一诊断操作执行单次低频请求"
+    },
+    {
+      "name": "diag_status_busy",
+      "value": "正在执行网络探测，请稍候..."
+    },
+    {
+      "name": "diag_login_redirect_warning",
+      "value": "注意：/home 重定向到了 /login（当前为游客 Cookie）。请先点击“设置 → 打开 WebView 登录页”完成 PKU IAAA 登录后再探测。"
+    },
+    {
+      "name": "diag_btn_probe",
+      "value": "1. RCP 携带 Cookie 请求探测"
+    },
+    {
+      "name": "diag_btn_flush",
+      "value": "2. 持久化 Cookie 到磁盘"
+    },
+    {
+      "name": "diag_btn_logout",
+      "value": "3. 退出登录并清空全部 Cookie"
+    },
+    {
+      "name": "diag_btn_unauth_probe",
+      "value": "4. 测试未登录特征 (零 Cookie)"
+    },
+    {
+      "name": "diag_btn_m02_home",
+      "value": "5. 运行 M0.2 结构探测 (/home)"
+    },
+    {
+      "name": "diag_m02_running",
+      "value": "正在分析脱敏页面结构..."
+    },
+    {
+      "name": "diag_m02_result_title",
+      "value": "M0.2 脱敏结构摘要（不含帖子正文与隐私）："
+    },
+    {
+      "name": "diag_m02_follow_label",
+      "value": "发现的站内入口（点按单个探测结构）："
+    },
+    {
+      "name": "diag_unauth_result_title",
+      "value": "未登录/过期探测结果（零 Cookie）："
+    },
+    {
+      "name": "diag_probe_running",
+      "value": "正在发起探测请求..."
+    },
+    {
+      "name": "diag_probe_result_title",
+      "value": "最近一次 RCP 探测结果（已脱敏）："
+    },
+    {
+      "name": "diag_flush_done",
+      "value": "已触发 saveCookieAsync()，可重启模拟器应用验证冷启动持久化。"
+    },
+    {
+      "name": "diag_logout_done",
+      "value": "已清空全部 WebView 及内存 Cookie，已回到未登录状态。"
+    },
+    {
+      "name": "settings_title",
+      "value": "设置"
+    },
+    {
+      "name": "settings_section_account",
+      "value": "账号与会话"
+    },
+    {
+      "name": "settings_auth_state_label",
+      "value": "当前登录状态："
+    },
+    {
+      "name": "settings_state_authed",
+      "value": "已检测到会话 Cookie"
+    },
+    {
+      "name": "settings_state_expired",
+      "value": "会话可能已过期"
+    },
+    {
+      "name": "settings_state_guest",
+      "value": "未登录"
+    },
+    {
+      "name": "settings_open_login",
+      "value": "打开 WebView 登录页"
+    },
+    {
+      "name": "settings_logout",
+      "value": "退出登录并清空 Cookie"
+    },
+    {
+      "name": "settings_section_theme",
+      "value": "外观主题"
+    },
+    {
+      "name": "theme_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "theme_light",
+      "value": "浅色"
+    },
+    {
+      "name": "theme_dark",
+      "value": "深色"
+    },
+    {
+      "name": "settings_section_font",
+      "value": "阅读字号"
+    },
+    {
+      "name": "settings_section_image_policy",
+      "value": "图片加载策略"
+    },
+    {
+      "name": "image_policy_always",
+      "value": "始终自动"
+    },
+    {
+      "name": "image_policy_wifi",
+      "value": "仅 Wi-Fi"
+    },
+    {
+      "name": "image_policy_manual",
+      "value": "手动点按"
+    },
+    {
+      "name": "settings_section_cache",
+      "value": "缓存与存储"
+    },
+    {
+      "name": "settings_cache_clear",
+      "value": "清空阅读与图片缓存"
+    },
+    {
+      "name": "settings_cache_cleared",
+      "value": "已清空本地阅读缓存与图片缓存（不影响登录与收藏）"
+    },
+    {
+      "name": "settings_cache_count_prefix",
+      "value": "当前已缓存页面数："
+    },
+    {
+      "name": "font_small",
+      "value": "小"
+    },
+    {
+      "name": "font_default",
+      "value": "标准"
+    },
+    {
+      "name": "font_large",
+      "value": "大"
+    },
+    {
+      "name": "font_xlarge",
+      "value": "超大"
+    },
+    {
+      "name": "font_preview_sample",
+      "value": "字号预览：未名湖畔阅读体验测试文字"
+    },
+    {
+      "name": "settings_section_about",
+      "value": "关于与声明"
+    },
+    {
+      "name": "about_bundle_label",
+      "value": "包名：io.github.vdmont.pkubbs_unofficial"
+    },
+    {
+      "name": "about_version_label",
+      "value": "版本：1.0.0-mvp (Phase 1 只读 MVP)"
+    },
+    {
+      "name": "about_license_label",
+      "value": "开源协议：MIT License"
+    },
+    {
+      "name": "about_i18n_note",
+      "value": "国际化：支持简体中文、English、한국어、日本語及可选的 OpenAI 兼容翻译。"
+    },
+    {
+      "name": "about_breakpoint_label",
+      "value": "当前响应式断点："
+    },
+    {
+      "name": "diag_btn_m20_spike",
+      "value": "6. 运行 M2.0 只读契约探测 (发帖/收藏/通知)"
+    },
+    {
+      "name": "diag_m20_result_title",
+      "value": "M2.0 写路径/收藏/通知只读契约摘要"
+    },
+    {
+      "name": "splash_checking_session",
+      "value": "正在验证登录状态..."
+    },
+    {
+      "name": "boards_indexing_prefix",
+      "value": "正在同步全部版区索引 ("
+    },
+    {
+      "name": "boards_indexing_sep",
+      "value": "/"
+    },
+    {
+      "name": "boards_indexing_suffix",
+      "value": ")..."
+    },
+    {
+      "name": "boards_search_all_zones_btn",
+      "value": "在全部版区中搜索"
+    },
+    {
+      "name": "boards_indexed_count_prefix",
+      "value": "已索引版面："
+    },
+    {
+      "name": "login_close_reauth",
+      "value": "关闭并返回阅读"
+    },
+    {
+      "name": "fav_tab_server",
+      "value": "未名收藏"
+    },
+    {
+      "name": "fav_tab_local_threads",
+      "value": "本地帖子"
+    },
+    {
+      "name": "fav_tab_local_boards",
+      "value": "本地版面"
+    },
+    {
+      "name": "fav_server_empty",
+      "value": "未在未名 BBS 收藏夹中发现版面，请先登录后刷新。"
+    },
+    {
+      "name": "fav_server_import_btn",
+      "value": "导入到本地"
+    },
+    {
+      "name": "fav_server_imported_toast",
+      "value": "已将未名收藏夹版面同步到本地收藏"
+    },
+    {
+      "name": "fav_server_today_prefix",
+      "value": "今日 "
+    },
+    {
+      "name": "fav_server_unread_badge",
+      "value": "有新帖"
+    },
+    {
+      "name": "fav_server_readonly_badge",
+      "value": "只读"
+    },
+    {
+      "name": "fav_server_note",
+      "value": "提示：「未名收藏」从 bbs.pku.edu.cn/favorites 只读同步；可一键导入到本地离线使用。"
+    },
+    {
+      "name": "notif_title",
+      "value": "消息与通知"
+    },
+    {
+      "name": "notif_filter_all",
+      "value": "全部"
+    },
+    {
+      "name": "notif_filter_unread",
+      "value": "未读"
+    },
+    {
+      "name": "notif_empty",
+      "value": "暂无消息或通知"
+    },
+    {
+      "name": "notif_open_web",
+      "value": "在网页中打开通知"
+    },
+    {
+      "name": "notif_load_more",
+      "value": "加载更多通知"
+    },
+    {
+      "name": "notif_loading_more",
+      "value": "正在加载更多..."
+    },
+    {
+      "name": "notif_no_more",
+      "value": "已显示全部通知"
+    },
+    {
+      "name": "settings_open_notifications",
+      "value": "站内消息与通知"
+    },
+    {
+      "name": "profile_verified_badge",
+      "value": "已认证"
+    },
+    {
+      "name": "profile_posts_prefix",
+      "value": "发帖 "
+    },
+    {
+      "name": "profile_level_prefix",
+      "value": "等级 "
+    },
+    {
+      "name": "profile_default_nickname",
+      "value": "未名用户"
+    },
+    {
+      "name": "profile_load_hint",
+      "value": "点击刷新获取未名账号信息"
+    },
+    {
+      "name": "board_sort_time",
+      "value": "按时间"
+    },
+    {
+      "name": "board_sort_hot",
+      "value": "按热度"
+    },
+    {
+      "name": "board_feed_continuous",
+      "value": "连续流"
+    },
+    {
+      "name": "board_feed_paged",
+      "value": "分页"
+    },
+    {
+      "name": "board_hot_warming",
+      "value": "正在汇总近期热门帖子..."
+    },
+    {
+      "name": "board_loaded_count_prefix",
+      "value": "已加载 "
+    },
+    {
+      "name": "board_loaded_count_suffix",
+      "value": " 帖"
+    },
+    {
+      "name": "board_prev_page",
+      "value": "上一页"
+    },
+    {
+      "name": "board_next_page",
+      "value": "下一页"
+    },
+    {
+      "name": "board_auto_loading",
+      "value": "正在连续加载更多帖子..."
+    },
+    {
+      "name": "compose_title_new",
+      "value": "发表新帖"
+    },
+    {
+      "name": "compose_title_reply",
+      "value": "回复帖子"
+    },
+    {
+      "name": "compose_preview_btn",
+      "value": "预览并发布"
+    },
+    {
+      "name": "compose_title_label",
+      "value": "标题"
+    },
+    {
+      "name": "compose_title_placeholder",
+      "value": "输入帖子标题（不超过 24 个字）"
+    },
+    {
+      "name": "compose_title_limit_suffix",
+      "value": " / 24 字"
+    },
+    {
+      "name": "compose_title_too_long",
+      "value": "标题超出 24 个字限制"
+    },
+    {
+      "name": "compose_body_placeholder",
+      "value": "输入正文内容（支持换行，发布时自动转义）..."
+    },
+    {
+      "name": "compose_quote_toggle",
+      "value": "引用该楼层"
+    },
+    {
+      "name": "compose_notify_label",
+      "value": "回复提醒（通过站内通知）"
+    },
+    {
+      "name": "compose_noreply_label",
+      "value": "本帖不可回复"
+    },
+    {
+      "name": "compose_anonymous_label",
+      "value": "匿名发表"
+    },
+    {
+      "name": "compose_draft_saved",
+      "value": "草稿已自动保存"
+    },
+    {
+      "name": "compose_draft_clear",
+      "value": "清空草稿"
+    },
+    {
+      "name": "compose_rules_title",
+      "value": "未名 BBS 发帖提醒"
+    },
+    {
+      "name": "compose_rules_body",
+      "value": "严禁一文多发（一周内 5 个以上讨论区重复张贴）。发布前请仔细检查内容，本站客户端不会对发布请求自动重试。"
+    },
+    {
+      "name": "compose_confirm_title",
+      "value": "确认发布内容"
+    },
+    {
+      "name": "compose_confirm_warning",
+      "value": "确认后将向 bbs.pku.edu.cn 提交一次发布请求（零自动重试）。"
+    },
+    {
+      "name": "compose_confirm_submit",
+      "value": "确认发布"
+    },
+    {
+      "name": "compose_confirm_back",
+      "value": "返回修改"
+    },
+    {
+      "name": "compose_publishing",
+      "value": "正在发布..."
+    },
+    {
+      "name": "compose_err_empty_title",
+      "value": "请填写标题"
+    },
+    {
+      "name": "compose_err_empty_body",
+      "value": "请填写正文"
+    },
+    {
+      "name": "compose_err_title_too_long",
+      "value": "标题不能超过 24 个字"
+    },
+    {
+      "name": "compose_err_publish_failed",
+      "value": "发布失败，草稿已保留："
+    },
+    {
+      "name": "board_compose_new",
+      "value": "发帖"
+    },
+    {
+      "name": "thread_reply_btn",
+      "value": "回复"
+    },
+    {
+      "name": "thread_write_reply_hint",
+      "value": "写回复..."
+    },
+    {
+      "name": "thread_reply_disabled",
+      "value": "本帖当前不可回复"
+    },
+    {
+      "name": "compose_opt_anonymous",
+      "value": "匿名"
+    },
+    {
+      "name": "compose_opt_noreply",
+      "value": "禁回"
+    },
+    {
+      "name": "compose_opt_notify",
+      "value": "回复提醒"
+    },
+    {
+      "name": "compose_opt_none",
+      "value": "默认设置"
+    },
+    {
+      "name": "floor_action_like",
+      "value": "点赞"
+    },
+    {
+      "name": "floor_action_dislike",
+      "value": "点踩"
+    },
+    {
+      "name": "floor_action_report",
+      "value": "举报"
+    },
+    {
+      "name": "floor_action_reply",
+      "value": "回复"
+    },
+    {
+      "name": "floor_action_reprint",
+      "value": "转载"
+    },
+    {
+      "name": "floor_action_corpus",
+      "value": "收入文集"
+    },
+    {
+      "name": "floor_action_close",
+      "value": "关闭菜单"
+    },
+    {
+      "name": "floor_liked_toast",
+      "value": "已点赞"
+    },
+    {
+      "name": "floor_disliked_toast",
+      "value": "已点踩"
+    },
+    {
+      "name": "floor_reaction_cleared",
+      "value": "已取消表态"
+    },
+    {
+      "name": "report_modal_title",
+      "value": "举报该楼层"
+    },
+    {
+      "name": "report_note_placeholder",
+      "value": "补充说明（可选，最多 200 字）"
+    },
+    {
+      "name": "report_submit_btn",
+      "value": "提交举报"
+    },
+    {
+      "name": "report_success_toast",
+      "value": "举报已提交"
+    },
+    {
+      "name": "report_repeated_toast",
+      "value": "您已举报过该楼层"
+    },
+    {
+      "name": "report_loading_categories",
+      "value": "正在加载举报分类..."
+    },
+    {
+      "name": "reprint_modal_title",
+      "value": "转载该楼层"
+    },
+    {
+      "name": "reprint_board_placeholder",
+      "value": "输入目标版面中文名或英文代号"
+    },
+    {
+      "name": "reprint_submit_btn",
+      "value": "确认转载"
+    },
+    {
+      "name": "reprint_success_toast",
+      "value": "转载成功"
+    },
+    {
+      "name": "corpus_modal_title",
+      "value": "收入个人文集"
+    },
+    {
+      "name": "corpus_loading",
+      "value": "正在加载个人文集目录..."
+    },
+    {
+      "name": "corpus_empty",
+      "value": "尚未创建个人文集，请先在网页端创建后再收入。"
+    },
+    {
+      "name": "corpus_submit_btn",
+      "value": "确认收入"
+    },
+    {
+      "name": "corpus_success_toast",
+      "value": "已收入文集"
+    },
+    {
+      "name": "action_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "action_submitting",
+      "value": "正在提交..."
+    },
+    {
+      "name": "thread_tap_floor_hint",
+      "value": "点击楼层可展开互动轮盘"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "界面语言"
+    },
+    {
+      "name": "lang_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "lang_zh",
+      "value": "中文"
+    },
+    {
+      "name": "lang_en",
+      "value": "English"
+    },
+    {
+      "name": "lang_ko",
+      "value": "한국어"
+    },
+    {
+      "name": "lang_ja",
+      "value": "日本語"
+    },
+    {
+      "name": "lang_restart_hint",
+      "value": "部分页面将在重启应用后完全切换语言。"
+    },
+    {
+      "name": "settings_section_translation",
+      "value": "内容翻译（OpenAI 兼容）"
+    },
+    {
+      "name": "trans_enable_label",
+      "value": "启用帖子内容翻译"
+    },
+    {
+      "name": "trans_target_label",
+      "value": "目标语言"
+    },
+    {
+      "name": "trans_endpoint_label",
+      "value": "API Base URL"
+    },
+    {
+      "name": "trans_endpoint_placeholder",
+      "value": "https://api.openai.com/v1"
+    },
+    {
+      "name": "trans_model_label",
+      "value": "模型名称"
+    },
+    {
+      "name": "trans_model_placeholder",
+      "value": "gpt-4o-mini"
+    },
+    {
+      "name": "trans_apikey_label",
+      "value": "API Key"
+    },
+    {
+      "name": "trans_apikey_placeholder",
+      "value": "输入 API Key（安全存至系统密钥库）"
+    },
+    {
+      "name": "trans_apikey_saved",
+      "value": "API Key 已安全存储于系统密钥库"
+    },
+    {
+      "name": "trans_apikey_not_set",
+      "value": "尚未配置 API Key"
+    },
+    {
+      "name": "trans_save_btn",
+      "value": "保存配置"
+    },
+    {
+      "name": "trans_clear_key_btn",
+      "value": "清除密钥"
+    },
+    {
+      "name": "trans_saved_toast",
+      "value": "翻译配置已保存"
+    },
+    {
+      "name": "trans_cleared_toast",
+      "value": "已清除 API Key"
+    },
+    {
+      "name": "trans_cache_count_prefix",
+      "value": "已缓存译文条数："
+    },
+    {
+      "name": "trans_cache_clear_btn",
+      "value": "清空译文缓存"
+    },
+    {
+      "name": "trans_cache_cleared",
+      "value": "已清空本地译文缓存"
+    },
+    {
+      "name": "trans_privacy_note",
+      "value": "翻译请求通过独立无 Cookie 客户端直连你配置的 HTTPS 服务，绝不携带未名 BBS 登录态。"
+    },
+    {
+      "name": "thread_translate_btn",
+      "value": "翻译"
+    },
+    {
+      "name": "thread_translating",
+      "value": "翻译中..."
+    },
+    {
+      "name": "thread_show_original",
+      "value": "显示原文"
+    },
+    {
+      "name": "thread_translated_badge",
+      "value": "已翻译"
+    },
+    {
+      "name": "thread_translate_failed",
+      "value": "翻译失败，请检查接口配置"
+    },
+    {
+      "name": "trans_provider_label",
+      "value": "翻译引擎"
+    },
+    {
+      "name": "trans_provider_free",
+      "value": "免费在线 (免密钥)"
+    },
+    {
+      "name": "trans_provider_openai",
+      "value": "OpenAI 兼容 API"
+    },
+    {
+      "name": "trans_free_ready_note",
+      "value": "已内置免费在线翻译（MyMemory 公共接口，免 API Key，译文自动缓存到本地）。长帖自动分段翻译。"
+    },
+    {
+      "name": "image_saved_toast",
+      "value": "图片已保存到相册"
+    },
+    {
+      "name": "image_save_failed",
+      "value": "保存图片失败"
+    },
+    {
+      "name": "image_share_btn",
+      "value": "分享图片"
+    },
+    {
+      "name": "image_share_failed",
+      "value": "分享图片失败"
+    },
+    {
+      "name": "offline_save_btn",
+      "value": "离线保存"
+    },
+    {
+      "name": "offline_saving",
+      "value": "保存中..."
+    },
+    {
+      "name": "offline_saved_btn",
+      "value": "已离线"
+    },
+    {
+      "name": "offline_saved_toast",
+      "value": "已保存到本地离线阅读"
+    },
+    {
+      "name": "offline_removed_toast",
+      "value": "已移除离线副本"
+    },
+    {
+      "name": "offline_viewing_banner",
+      "value": "当前展示离线副本 · 点击右上角刷新可更新"
+    },
+    {
+      "name": "offline_empty_list",
+      "value": "暂无离线保存的帖子。\n打开任意帖子并点击“离线保存”即可无网阅读。"
+    },
+    {
+      "name": "offline_local_note",
+      "value": "离线副本包含帖子快照与已下载图片，不会随普通缓存被自动清理。"
+    },
+    {
+      "name": "jump_floor_btn",
+      "value": "跳转楼层"
+    },
+    {
+      "name": "ascii_mono_btn",
+      "value": "等宽"
+    },
+    {
+      "name": "history_resume_prefix",
+      "value": "上次读到第"
+    },
+    {
+      "name": "history_resume_go",
+      "value": "继续"
+    },
+    {
+      "name": "history_clear_btn",
+      "value": "清空历史"
+    },
+    {
+      "name": "history_empty_list",
+      "value": "暂无阅读历史。"
+    },
+    {
+      "name": "history_floor_prefix",
+      "value": "上次 "
+    },
+    {
+      "name": "history_local_note",
+      "value": "阅读历史仅保存在本机，最多保留最近 200 条记录。"
+    },
+    {
+      "name": "jump_modal_title",
+      "value": "跳转楼层 / 页码"
+    },
+    {
+      "name": "jump_to_op",
+      "value": "回到楼主"
+    },
+    {
+      "name": "jump_to_bottom",
+      "value": "直达底部"
+    },
+    {
+      "name": "jump_floor_placeholder",
+      "value": "输入楼层号 (如 5)"
+    },
+    {
+      "name": "jump_go_btn",
+      "value": "跳转"
+    },
+    {
+      "name": "jump_page_placeholder",
+      "value": "输入页码"
+    },
+    {
+      "name": "jump_page_go_btn",
+      "value": "跳页"
+    },
+    {
+      "name": "fav_tab_local",
+      "value": "本地收藏"
+    },
+    {
+      "name": "fav_tab_offline",
+      "value": "离线"
+    },
+    {
+      "name": "fav_tab_history",
+      "value": "历史"
+    },
+    {
+      "name": "split_placeholder_title",
+      "value": "未名阅读工作台"
+    },
+    {
+      "name": "split_placeholder_desc",
+      "value": "从左侧选择版面或帖子开始阅读。拖拽中缝可自由调整分栏宽度。"
+    },
+    {
+      "name": "split_placeholder_shortcuts",
+      "value": "Ctrl+1–4 切换栏目 · Ctrl+F 搜索 · Ctrl+R / F5 刷新 · Esc 返回"
+    },
+    {
+      "name": "settings_shortcuts_section",
+      "value": "键盘快捷键（大屏 / PC）"
+    },
+    {
+      "name": "shortcut_tabs_label",
+      "value": "切换十大热门 / 版面 / 收藏 / 设置"
+    },
+    {
+      "name": "shortcut_search_label",
+      "value": "打开全局搜索"
+    },
+    {
+      "name": "shortcut_refresh_label",
+      "value": "刷新当前列表或帖子"
+    },
+    {
+      "name": "shortcut_pages_label",
+      "value": "上一页 / 下一页"
+    },
+    {
+      "name": "shortcut_back_label",
+      "value": "关闭弹窗或返回上一页"
+    }
   ]
 }

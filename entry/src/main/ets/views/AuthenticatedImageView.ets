@@ -15,13 +15,23 @@ export struct AuthenticatedImageView {
   @State loadFailed: boolean = false;
   @State awaitingManualTap: boolean = false;
   private imageSource: image.ImageSource | null = null;
+  private rawPixelMap: image.PixelMap | null = null;
+  private rawBytes: ArrayBuffer | null = null;
   private isDisposed: boolean = false;
-  onOpenFullScreen: (pm: image.PixelMap, label: string) => void = () => {};
+  onOpenFullScreen: (pm: image.PixelMap, label: string, imageUrl: string, rawBytes: ArrayBuffer | null) => void = () => {};
 
   aboutToAppear(): void {
     this.isDisposed = false;
+    this.tryLoadOfflineOrPolicy();
+  }
+
+  private async tryLoadOfflineOrPolicy(): Promise<void> {
+    if (this.imageUrl.length > 0 && AppServices.offlineMediaStore.hasImage(this.imageUrl)) {
+      await this.loadImage();
+      return;
+    }
     if (this.shouldAutoLoad()) {
-      this.loadImage();
+      await this.loadImage();
     } else {
       this.awaitingManualTap = true;
     }
@@ -53,6 +63,7 @@ export struct AuthenticatedImageView {
       this.pixelMap.release();
       this.pixelMap = null;
     }
+    this.rawPixelMap = null;
     if (this.imageSource !== null) {
       this.imageSource.release();
       this.imageSource = null;
@@ -67,16 +78,18 @@ export struct AuthenticatedImageView {
     this.isLoading = true;
     this.loadFailed = false;
     try {
-      const bbsResolved: string | null = HostAllowlist.resolveBbsRelativePath(PKU_BBS_ORIGIN, this.imageUrl);
-      let buffer: ArrayBuffer;
-      if (bbsResolved !== null) {
-        buffer = await AppServices.bbsHttpClient.getBytes(bbsResolved);
-      } else if (this.imageUrl.toLowerCase().startsWith('https://')) {
-        // Strictly cookie-free client for external image hosts (PKU cookies never leak)
-        buffer = await AppServices.unauthenticatedHttpClient.getBytes(this.imageUrl);
-      } else {
-        this.loadFailed = true;
-        return;
+      let buffer: ArrayBuffer | null = await AppServices.offlineMediaStore.loadImageBytes(this.imageUrl);
+      if (buffer === null) {
+        const bbsResolved: string | null = HostAllowlist.resolveBbsRelativePath(PKU_BBS_ORIGIN, this.imageUrl);
+        if (bbsResolved !== null) {
+          buffer = await AppServices.bbsHttpClient.getBytes(bbsResolved);
+        } else if (this.imageUrl.toLowerCase().startsWith('https://')) {
+          // Strictly cookie-free client for external image hosts (PKU cookies never leak)
+          buffer = await AppServices.unauthenticatedHttpClient.getBytes(this.imageUrl);
+        } else {
+          this.loadFailed = true;
+          return;
+        }
       }
       if (this.isDisposed) {
         return;
@@ -106,6 +119,8 @@ export struct AuthenticatedImageView {
       }
       this.releaseResources();
       this.imageSource = source;
+      this.rawPixelMap = pm;
+      this.rawBytes = buffer;
       this.pixelMap = pm;
     } catch (err) {
       if (this.isDisposed) {
@@ -130,8 +145,9 @@ export struct AuthenticatedImageView {
           .borderRadius(12)
           .backgroundColor($r('sys.color.comp_background_tertiary'))
           .onClick(() => {
-            if (this.pixelMap !== null) {
-              this.onOpenFullScreen(this.pixelMap, this.filename);
+            const pmToOpen: image.PixelMap | null = this.rawPixelMap !== null ? this.rawPixelMap : this.pixelMap;
+            if (pmToOpen !== null) {
+              this.onOpenFullScreen(pmToOpen, this.filename, this.imageUrl, this.rawBytes);
             }
           })
       } else if (this.awaitingManualTap) {

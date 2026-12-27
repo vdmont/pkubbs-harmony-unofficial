@@ -5,7 +5,9 @@
     "description": "$string:module_desc",
     "mainElement": "EntryAbility",
     "deviceTypes": [
-      "phone"
+      "phone",
+      "tablet",
+      "2in1"
     ],
     "deliveryWithInstall": true,
     "installationFree": false,
@@ -28,6 +30,13 @@
         "startWindowIcon": "$media:startIcon",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
+        "supportWindowMode": [
+          "fullscreen",
+          "split",
+          "floating"
+        ],
+        "minWindowWidth": 360,
+        "minWindowHeight": 500,
         "skills": [
           {
             "entities": [
@@ -35,6 +44,31 @@
             ],
             "actions": [
               "action.system.home"
+            ]
+          },
+          {
+            "entities": [
+              "entity.system.browsable"
+            ],
+            "actions": [
+              "ohos.want.action.viewData"
+            ],
+            "uris": [
+              {
+                "scheme": "https",
+                "host": "bbs.pku.edu.cn",
+                "pathStartWith": "/topics/"
+              },
+              {
+                "scheme": "https",
+                "host": "bbs.pku.edu.cn",
+                "pathStartWith": "/posts/"
+              },
+              {
+                "scheme": "https",
+                "host": "bbs.pku.edu.cn",
+                "pathStartWith": "/boards/"
+              }
             ]
           }
         ]

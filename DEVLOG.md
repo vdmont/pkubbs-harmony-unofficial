@@ -40,6 +40,646 @@ YYYY-MM-DD
 
 ---
 
+## 2026-12-27 — Phase 3 M3.3: HarmonyOS Pad, 2-in-1 & PC Adaptation
+
+### Date
+2026-12-27
+
+### Goal
+- Enable native multi-device support for HarmonyOS **Pad (`tablet`)**, **Foldable**, and **2-in-1 / PC (`2in1`)** with split-pane Master-Detail layout, persistent state across window resizing, vertical Side Navigation Rail, desktop hover/scrollbar ergonomics, and keyboard shortcuts.
+
+### Completed
+- **Multi-Device Manifest & Responsive Breakpoints (`module.json5`, `Breakpoint.ets`, `EntryAbility.ets`):**
+  - Expanded `deviceTypes` to `["phone", "tablet", "2in1"]`; added `supportWindowMode: ["fullscreen", "split", "floating"]`, `minWindowWidth: 360`, and `minWindowHeight: 500`.
+  - Added `APP_STORAGE_NAV_DEPTH`, `BreakpointHelper.navBarWidthVp(bp)`, and `BreakpointHelper.maxReadWidthVp(bp)`.
+  - Updated `EntryAbility.updateBreakpointFromPx()` to prefer `window.getUIContext().px2vp()` with display-density fallback for accurate multi-window resizing; added `onConfigurationUpdate()` to bump `pkubbs_config_version`.
+- **Split-Pane Master-Detail Shell & Side Rail (`Index.ets`):**
+  - Configured `NavigationMode.Split` on `md`/`lg`/`xl` breakpoints with `navBarWidth`, `navBarWidthRange([300, 520])`, `minContentWidth(360)`, `enableDragBar(true)`, `enableModeChangeAnimation(true)`, and custom `splitPlaceholder`.
+  - Kept a single `Tabs` instance in a fixed tree slot so resizing across `600vp` (`sm` ↔ `md`) preserves all tab and child state while toggling between the `68vp` left `SideNavigationRail` (tabs + Search + Notifications badge) and the phone `FloatingBottomDock`.
+  - Primary left-pane clicks replace sibling `ThreadDetail` routes cleanly instead of stacking infinite detail pages.
+- **Dark-Mode `SplitPlaceholder` Bug Caught & Fixed (`Index.ets`, `EntryAbility.ets`):**
+  - Initial screenshot QA on unfolded `Mate X8` revealed `buildSplitPlaceholder()` rendered light in Dark Mode because `ComponentContent` was created in `aboutToAppear()` before async `setColorMode()` finished.
+  - Deferred placeholder creation until `bootstrapReady === true`, watched theme/language/config keys to rebuild cleanly, and switched outer container background to `Color.Transparent` over `Navigation.backgroundColor($r('sys.color.background_secondary'))` with adaptive `app.color.*` tokens. Re-verified visually on `Mate X8` — seamless OLED Dark Mode match.
+- **Desktop Ergonomics Across All Views:**
+  - Added `HoverEffect.Highlight`, desktop `BarState.Auto` scrollbars, `EdgeEffect.Spring`, dynamic `maxReadWidthVp`, and keyboard shortcuts (`Ctrl+1–4`, `Ctrl+F`, `Ctrl+R / F5`, `Ctrl+← / →`, `Esc`) across `ThreadDetailPage`, `BoardThreadsPage`, `TopTenView`, `BoardsView`, `FavoritesView`, `SettingsView` (with Shortcuts reference card), `SearchPage`, and `NotificationsPage`.
+  - Fixed `notifications_title` → `notif_title` resource key in `Index.ets`.
+- **Localization, Tests & Verification:**
+  - Synced 9 new M3.3 string keys identically across all 5 locales (`347` matched keys each).
+  - `test_breakpoint_helper.js`: `PASS`.
+  - `verify_mvp_release.js`: `PASS` (`134` files, `0` secrets, `72` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `0` `@State` binary/native proxies, `347` keys matched across `5` locales).
+  - `hvigorw.bat assembleHap`: `BUILD SUCCESSFUL in 9 s 93 ms`.
+  - Installed `entry-default-signed.hap` cleanly on `5MT0226127005615` (confirming `"tablet"`/`"2in1"` in `deviceTypes` passes signing and phone install).
+  - Verified live unfolded split-pane layout, Side Rail, draggable divider, and Dark-Mode `SplitPlaceholder` on `Mate X8` (`2340×2424`, `MD`) with zero crashes.
+
+### Technical decisions
+- Keep `common_ui` as HAR until M3.4 adds `FormExtensionAbility` (cross-extension sharing).
+- Keep `enableDragBar(true)` even with the expected static warning on `2in1` (no-op on desktop, helpful drag affordance on tablets/foldables).
+- Keep `splitPlaceholderContent` as a plain `private` field (never `@State`).
+
+### Problems / blockers
+- `tablet_x86` (`MatePad Pro 13`) and `pc_all_x86` (`MateBook Pro`) emulator system images are not downloaded on this PC; only `phone_all_x86` (`phone`/`foldable`/`triplefold`/`widefold`) is installed locally.
+- Minor visual polish noted for later: at `340vp` (`MD`) master width, the `十大热门` heading wraps to 2 lines next to the Search/Notification/Refresh pills (duplicate of the left rail buttons).
+
+### Next steps
+- Optional: run a secret-checked commit & push to `https://github.com/vdmont/pkubbs-harmony-unofficial.git` when the user requests it.
+- Next milestone per `ROADMAP.md`: **M3.4 HarmonyOS Service Cards (`@kit.FormKit`)** or **M3.5 Rich Markdown-to-BBS-HTML Composer & Media Attachments**.
+
+### Files changed
+- `entry/src/main/module.json5`
+- `commons/common_core/src/main/ets/layout/Breakpoint.ets`, `Index.ets`
+- `entry/src/main/ets/entryability/EntryAbility.ets`, `ets/pages/Index.ets`
+- `entry/src/main/ets/views/ThreadDetailPage.ets`, `BoardThreadsPage.ets`, `TopTenView.ets`, `BoardsView.ets`, `FavoritesView.ets`, `SettingsView.ets`, `SearchPage.ets`, `NotificationsPage.ets`
+- `entry/src/main/resources/{base,zh_CN,en_US,ko_KR,ja_JP}/element/string.json` (`347` matched keys)
+- `ROADMAP.md`, `DEVLOG.md`
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-27 — Bugfix: Lightbox Image-Tap Crash (`@State ArrayBuffer` Proxy) & SaveButton/Share Hardening
+
+### Date
+2026-12-27
+
+### Goal
+- Fix the immediate app crash when tapping an inline image to open the full-screen Lightbox in `ThreadDetailPage`, and harden the Lightbox `SaveButton` and `Share` layout/IO.
+
+### Completed
+- **Root Cause Identified & Fixed (`ThreadDetailPage.ets`, `AuthenticatedImageView.ets`):**
+  - Replaced `@State lightboxBytes: ArrayBuffer | null = null` and `@State lightboxUrl: string = ''` with `@State lightboxHasBytes: boolean = false` + plain `private` fields (`lightboxBytes`, `lightboxUrl`). In ArkUI V1 state management, `@State` wraps assigned `ArrayBuffer` instances in an `ObservedObject` `Proxy`, causing `byteLength` access during rerender to throw `TypeError: Method get ArrayBuffer.prototype.byteLength called on incompatible receiver`.
+  - Stored `private rawPixelMap: image.PixelMap | null = null` in `AuthenticatedImageView.ets` and passed the non-proxied `PixelMap` reference to `onOpenFullScreen`.
+  - Added `openLightbox()` / `closeLightbox()` helpers to keep state transitions atomic and clear the radial floor wheel before opening the Lightbox.
+- **Lightbox Layout & Security Component Hardening (`ThreadDetailPage.ets`):**
+  - Moved **Share** (`@kit.ShareKit` `systemShare`) and native **`SaveButton`** (`photoAccessHelper.createAsset`) into a dedicated bottom action bar (`height(40)`, `fontSize(14)`, `iconSize(16)`, `padding({ left: 16, right: 16, top: 8, bottom: 8 })`) so `SaveButton` satisfies HarmonyOS security-component style constraints and is never truncated or squeezed into the top bar.
+  - Removed the outer `Column.onClick()` dismiss handler so taps in the top/bottom bars cannot accidentally dismiss the Lightbox; tapping the center image stage closes it cleanly.
+  - Switched `fileIo.openSync()` to `OpenMode.READ_WRITE` for both `SaveButton` gallery asset writes and temporary share files, added `label: 'IMAGE'` to `systemShare.SharedData`, and logged `SaveButton` authorization failure result/error codes.
+- **Static Audit Guard (`verify_mvp_release.js`):**
+  - Added a static rule forbidding `@State`/`@Link`/`@Prop`/`@ObjectLink`/`@Provide`/`@Consume` from wrapping `ArrayBuffer`, `Uint8Array`, `Int8Array`, `DataView`, or `ImageSource`.
+  - `verify_mvp_release.js`: `PASS` (`134` files, `0` secrets, `72` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `338` string keys matched across `5` locales).
+- **Build & Deployment:**
+  - `hvigorw.bat assembleHap`: `BUILD SUCCESSFUL in 10 s 453 ms`.
+  - Installed `entry-default-signed.hap` on physical phone `5MT0226127005615` (`install bundle successfully.`).
+  - Installed `entry-default-unsigned.hap` on `Mate 90 Pro` Emulator (`127.0.0.1:5555`) and launched `EntryAbility` with zero crashes in `faultlogger`/`hilog`. Emulator session is logged out (guest cookie redirecting `/home` to IAAA login), so live inline image tapping must be verified on the authenticated phone.
+
+### Technical decisions
+- **Never store binary buffers or native handles in ArkUI V1 `@State` decorators:** Always hold `ArrayBuffer` / typed arrays / `ImageSource` in plain `private` fields and expose only primitive flags (e.g., `lightboxHasBytes: boolean`) to trigger UI updates.
+- **Do not rely on `outer.onClick()` around `SaveButton`:** Keep action bars click-absorbing (`onClick(() => {})`) and dismiss strictly on the image stage.
+
+### Problems / blockers
+- Physical phone `/data/log/faultlog/faultlogger/` is permission-denied via non-root `hdc`, and the earlier crash had rotated out of `hilog`.
+- `Mate 90 Pro` Emulator is not signed in to PKU IAAA, so live thread image tapping could not be exercised automatically on the Emulator.
+
+### Next steps
+- User taps an inline image on `5MT0226127005615` to verify the Lightbox opens cleanly, the bottom **Share** and **Save Image** (`SaveButton`) controls work, and reports whether anything else needs adjustment.
+
+### Files changed
+- `entry/src/main/ets/views/ThreadDetailPage.ets` — non-proxied `lightboxBytes`/`lightboxUrl`, `lightboxHasBytes`, `openLightbox`/`closeLightbox`, bottom action bar, `READ_WRITE` file mode, `SaveButton` error logging.
+- `entry/src/main/ets/views/AuthenticatedImageView.ets` — non-proxied `rawPixelMap` passed to lightbox callback.
+- `DEVLOG.md` — documented crash fix and verification status.
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-27 — Phase 3 M3.2: Enhanced Offline Reading & Power-Reader Features
+
+### Date
+2026-12-27
+
+### Goal
+- Implement Phase 3 M3.2 power-reader capabilities: explicit Save Thread Offline (snapshot + images), Reading History with last-read floor resume, Jump-to-Floor navigator, ASCII/monospace typography toggle, native Lightbox Save & Share, and `https://bbs.pku.edu.cn` deep links.
+
+### Completed
+- **Core Models & Deep-Link Parser (`common_core`):**
+  - Added `OfflineThreadRecord`, `ReadingHistoryRecord`, `DeepLinkKind`, `DeepLinkTarget` in `BbsModels.ets`.
+  - Added `APP_STORAGE_OFFLINE_VERSION`, `APP_STORAGE_HISTORY_VERSION`, `APP_STORAGE_PENDING_DEEP_LINK` in `Breakpoint.ets`.
+  - Created `DeepLinkParser.ets` (strictly `https://bbs.pku.edu.cn` `/topics/`, `/posts/`, `/boards/`, rejecting reserved slugs and external hosts; 12/12 offline test cases passing).
+- **Offline Storage & History Stores (`common_storage`):**
+  - Created `OfflineThreadsStore.ets` (`pkubbs_offline_threads.db`), `ReadingHistoryStore.ets` (`pkubbs_reading_history.db`, bounded to 200 rows), and `OfflineMediaStore.ets` (`<filesDir>/offline_media/<hash>.bin` via `@kit.CoreFileKit`, guaranteed fd closing).
+- **App Wiring & Deep Links (`entry`):**
+  - Wired all 3 stores and version bumpers in `AppServices.ets` and `EntryAbility.ets` (plus `onNewWant` and `captureDeepLink`).
+  - Added `ohos.want.action.viewData` / `entity.system.browsable` deep-link skill in `module.json5` (zero broad storage/media permissions requested).
+  - Updated `Index.ets` to consume pending deep links after bootstrap, disclaimer, and authentication gates.
+  - Updated `AuthenticatedImageView.ets` to check `OfflineMediaStore` before network and pass `(pm, label, imageUrl, rawBytes)` to the lightbox.
+- **Thread Reader & Favorites Upgrades (`ThreadDetailPage.ets`, `FavoritesView.ets`):**
+  - Migrated `ThreadDetailPage` body from `Scroll` to virtualized `List` with `ListScroller`, `bottom: 0` padding, and `96vp` transparent spacer.
+  - Added utility strip in Title Card: **Save Offline / Saved**, **Jump to Floor** (opaque modal with OP / Bottom / Floor # / Page #), **ASCII / Monospace** toggle, and existing **Translate** toggle.
+  - Added offline-first load (zero network calls when saved offline), dismissible **Resume at Floor N** banner, and debounced `onScrollIndex` reading progress persistence.
+  - Added native `SaveButton` (`photoAccessHelper.createAsset` + `fileIo`, zero broad permissions) and Share button (`@kit.ShareKit` `systemShare` + `fileUri` + `uniformTypeDescriptor`) in the full-screen Lightbox.
+  - Upgraded `FavoritesView` to 4 top segments: **Server**, **Local** (with inline Threads/Boards sub-toggle), **Offline**, and **History** (with Clear History).
+- **Localization & Verification:**
+  - Synced 30 new M3.2 string keys identically across all 5 locales (`base`, `zh_CN`, `en_US`, `ko_KR`, `ja_JP` → `338` total matching keys).
+  - `verify_mvp_release.js`: `PASS` (`134` files, `0` secrets, `72` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `338` string keys matched across `5` locales).
+  - `hvigorw.bat assembleHap`: `BUILD SUCCESSFUL in 15 s 152 ms`.
+
+### Technical decisions
+- **Use HarmonyOS `SaveButton` security control** instead of requesting `ohos.permission.WRITE_IMAGEVIDEO` in `module.json5` (ArkTS compiler emits an expected static warning on `createAsset`, scoped at runtime by the `SaveButton` temporary grant).
+- **Offline media cleanup on unsave/delete** removes the thread's image binaries from `offline_media` to prevent orphaned disk usage.
+- **Offline-first open** serves saved snapshots with zero network calls; manual Refresh button remains available to pull live updates.
+
+### Problems / blockers
+- None.
+
+### Next steps
+- User tests M3.2 features on `5MT0226127005615` (Save Offline + Airplane Mode open, History resume banner, Jump modal, Monospace toggle, Lightbox Save/Share, `bbs.pku.edu.cn` deep links).
+- Next milestone per `ROADMAP.md`: **M3.3 HarmonyOS Pad, 2-in-1 & PC Adaptation**.
+
+### Files changed
+- `commons/common_core/src/main/ets/model/BbsModels.ets`, `layout/Breakpoint.ets`, `url/DeepLinkParser.ets`, `Index.ets`
+- `commons/common_storage/src/main/ets/rdb/OfflineThreadsStore.ets`, `rdb/ReadingHistoryStore.ets`, `file/OfflineMediaStore.ets`, `Index.ets`
+- `entry/src/main/module.json5`, `ets/services/AppServices.ets`, `ets/entryability/EntryAbility.ets`, `ets/pages/Index.ets`
+- `entry/src/main/ets/views/AuthenticatedImageView.ets`, `ets/views/ThreadDetailPage.ets`, `ets/views/FavoritesView.ets`
+- `entry/src/main/resources/{base,zh_CN,en_US,ko_KR,ja_JP}/element/string.json` (338 matched keys)
+- `ROADMAP.md`, `DEVLOG.md`
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-27 — M3.1 Follow-Up: System Language Reset Fix, Free Online Translator (MyMemory) & Full Board/Zone Localization
+
+### Date
+2026-12-27
+
+### Goal
+- Fix switching language back to `Follow System` (`default`) not restoring the device's system language.
+- Provide a built-in free online translation engine (zero API key required) alongside the optional OpenAI-compatible API.
+- Automatically translate PKU BBS zone categories (`学部院系`, `组织机构`, `社团群体`, `兴趣天地`, `休闲娱乐`, `多彩生活`, etc.) and board names across ZH / EN / KO / JA.
+
+### Completed
+- **System Language Reset Fix (`Breakpoint.ets`, `EntryAbility.ets`, `SettingsView.ets`):**
+  - `EntryAbility` now always invokes `i18n.System.setAppPreferredLanguage(appLang === SYSTEM ? 'default' : appLang)` on cold start so OS clears stale overrides.
+  - `SettingsView.applyLanguage()` now calls `i18n.System.setAppPreferredLanguage('default')` + `applicationContext.setLanguage(sysTag)` when reverting to `Follow System` (and `setLanguage(lang)` when selecting explicit locales), updating `APP_STORAGE_EFFECTIVE_LANG` and bumping `APP_STORAGE_BOARD_LOCALE_VERSION` so live UI switches immediately.
+- **Built-In Free Online Translator (`MyMemoryTranslationProvider.ets`, `CompositeTranslationProvider.ets`, `BbsHttpClient.ets`):**
+  - Added cookie-free HTTPS `getText()` to `UnauthenticatedHttpClient`.
+  - Added `MyMemoryTranslationProvider` (default `FREE_ONLINE` engine, zero API key needed, auto-chunks >340 chars, caches every result in ArkData RDB `TranslationCacheStore`).
+  - Added `CompositeTranslationProvider` toggling cleanly between `Free Online (No Key)` and `OpenAI-Compatible` inside `SettingsView` (API key fields hidden when Free Online is active).
+- **Full Board & Zone Localization (`BoardLocaleService.ets`):**
+  - Built curated offline dictionaries covering 18 zone category names (all 6 live PKU BBS zones verified) and 140+ official PKU schools/departments/boards across EN / KO / JA (all CJK literals `\uXXXX`-escaped).
+  - Added automatic, throttled background translation via MyMemory + permanent RDB caching (`board_loc:<lang>:`) for any unmapped boards/zones (`TranslationCacheStore.getByPrefix()`).
+  - Wired `BoardLocaleService` across `TopTenView`, `BoardsView` (including multilingual search), `BoardThreadsPage`, `ThreadDetailPage`, `FavoritesView`, `SearchPage`, and `ComposePage`.
+  - Synced 4 new provider strings across all 5 locales (`308` total matching keys).
+
+### Technical decisions
+- **Never call `appContext.setLanguage()` on cold start in `SYSTEM` mode:** Preserves OS automatic locale-change callbacks while still snapping back immediately when toggled interactively in Settings.
+- **Curated offline dictionary + polite background fallback:** Gives zero-latency accurate official PKU school names while handling any unmapped boards without flooding MyMemory.
+
+### Problems / blockers
+- None.
+
+### Next steps
+- User verifies `Follow System` reset, free online translation, and EN/KO/JA zone/board names on `5MT0226127005615`, then picks the next Phase 3 milestone (`M3.2`–`M3.5`).
+
+### Files changed
+- `commons/common_core/src/main/ets/layout/Breakpoint.ets`, `Index.ets` — `TranslationProviderKind`, `AppLocaleHelper`, new AppStorage keys.
+- `commons/common_storage/src/main/ets/preferences/AppPreferencesStore.ets`, `rdb/TranslationCacheStore.ets` — provider preference & `getByPrefix()`.
+- `commons/common_network/src/main/ets/client/BbsHttpClient.ets` — cookie-free HTTPS `getText()` on `UnauthenticatedHttpClient`.
+- `data/bbs_datasource/src/main/ets/translation/MyMemoryTranslationProvider.ets`, `CompositeTranslationProvider.ets`, `i18n/BoardLocaleService.ets`, `Index.ets` — free online translator + board/zone localization engine.
+- `entry/src/main/ets/services/AppServices.ets`, `entryability/EntryAbility.ets`, `views/SettingsView.ets` — language reset fix & provider switcher UI.
+- `entry/src/main/ets/views/TopTenView.ets`, `BoardsView.ets`, `BoardThreadsPage.ets`, `ThreadDetailPage.ets`, `FavoritesView.ets`, `SearchPage.ets`, `ComposePage.ets` — reactive board & zone localization.
+- `entry/src/main/resources/{base,zh_CN,en_US,ko_KR,ja_JP}/element/string.json` — 308 synced keys across 5 locales.
+- `DEVLOG.md` — recorded this update.
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-27 — Glass Revert + Phase 3 M3.1 Multilingual UI (EN/KO/JA) & Pluggable Content Translation
+
+### Date
+2026-12-27
+
+### Goal
+- Revert the overly transparent `ImmersiveMaterial` glass surface back to the previous frosted `BlurStyle.COMPONENT_THICK` styling (keeping the tap-anchored pie-sector wheel and full-floor tap zone).
+- Implement **Phase 3 M3.1**: full `en_US`, `ko_KR`, and `ja_JP` UI localizations with in-app `@kit.LocalizationKit` language switcher + pluggable cookie-free OpenAI-compatible content translation backed by `@kit.AssetStoreKit` and ArkData RDB cache.
+
+### Completed
+- **Glass Surface Revert (`module.json5`, `GlassSurfaceHelper.ets`, `Index.ets`, `FloorActionWheelOverlay.ets`, `ThreadDetailPage.ets`):**
+  - Removed `ohos.arkui.UIMaterial.state` metadata and `systemMaterial` calls; restored frosted `$r('app.color.glass_dock_bg')` / `$r('app.color.glass_wheel_bg')` + device-gated `BlurStyle.COMPONENT_THICK` + `#73000000` wheel scrim.
+  - Preserved tap-anchored `228×228vp` pie-sector wheel coordinates, transparent sector icons with Canvas radial dividers, and full-floor tap zone.
+- **M3.1 Core, Storage & Cookie-Free Networking:**
+  - Added `AppLanguage` enum and `APP_STORAGE_APP_LANGUAGE` / `APP_STORAGE_TRANSLATION_*` keys in `common_core`.
+  - Created `AssetSecretStore.ets` (`@kit.AssetStoreKit` hardware-backed secret store; never logs keys or lengths).
+  - Created `TranslationCacheStore.ets` (`pkubbs_translation_cache.db`, ArkData RDB with `ResultSet.close()` in `finally`).
+  - Added non-secret language/translation getters & setters to `AppPreferencesStore.ets`.
+  - Added cookie-free HTTPS-only `postJson()` to `UnauthenticatedHttpClient` in `BbsHttpClient.ets` (zero reference to `SessionCookieManager`).
+  - Created `OpenAiCompatibleTranslationProvider.ets` implementing `TranslationProvider` (FNV-1a cache key, RDB cache lookup/store, `AssetSecretStore` key retrieval, HTTPS `/chat/completions`).
+  - Wired `AppServices` and `EntryAbility` startup bootstrap (`i18n.System.setAppPreferredLanguage` + translation config sync).
+- **M3.1 Multilingual Resources & UI:**
+  - Created full 304-key `string.json` translations for `en_US`, `ko_KR`, and `ja_JP`, synced identically with `base` and `zh_CN`.
+  - Added **Interface Language** switcher (`System` / `中文` / `English` / `한국어` / `日本語`) and **Content Translation (OpenAI-Compatible)** configuration card in `SettingsView.ets` (opt-in toggle, target language, Base URL, model, API key stored in `AssetStoreKit`, clear key, cache count & clear, cookie-isolation note).
+  - Added on-demand **Translate / Show Original** toggle in `ThreadDetailPage.ets` title card (visible only when translation is enabled and configured).
+- **Verification & Deployment:**
+  - Extended `verify_mvp_release.js` to validate 5-locale string parity: `PASS` (`127` files, `0` secrets, `65` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `304` string keys matched across `5` locales).
+
+### Technical decisions
+- **Strict cookie isolation:** Translation requests run exclusively on `UnauthenticatedHttpClient`, never touching PKU BBS session cookies.
+- **Hardware-backed key storage:** API keys are stored solely in `@kit.AssetStoreKit`, never in `Preferences`, `AppStorage`, or RDB, and cleared from the UI input immediately on save.
+
+### Problems / blockers
+- None after replacing `AppErrorCode.PARSE_FAILED` with `AppErrorCode.UNKNOWN`.
+
+### Next steps
+- User verifies restored frosted glass dock/wheel, tests language switching (`en`/`ko`/`ja`) and optional OpenAI-compatible translation on `5MT0226127005615`, then picks the next Phase 3 milestone (`M3.2` offline packs, `M3.3` Pad/2-in-1/PC, `M3.4` Service Cards, or `M3.5` rich Markdown→HTML composer).
+
+### Files changed
+- `entry/src/main/module.json5`, `commons/common_ui/src/main/ets/theme/GlassSurfaceHelper.ets`, `entry/src/main/pages/Index.ets`, `entry/src/main/ets/views/FloorActionWheelOverlay.ets`, `entry/src/main/ets/views/ThreadDetailPage.ets` — reverted glass to frosted style + added on-demand thread translation UI.
+- `commons/common_core/src/main/ets/layout/Breakpoint.ets`, `commons/common_core/Index.ets` — `AppLanguage` + translation AppStorage keys.
+- `commons/common_storage/src/main/ets/asset/AssetSecretStore.ets`, `rdb/TranslationCacheStore.ets`, `preferences/AppPreferencesStore.ets`, `Index.ets` — AssetStoreKit, RDB translation cache, preferences.
+- `commons/common_network/src/main/ets/client/BbsHttpClient.ets` — cookie-free HTTPS `postJson()` on `UnauthenticatedHttpClient`.
+- `data/bbs_datasource/src/main/ets/translation/OpenAiCompatibleTranslationProvider.ets`, `Index.ets` — pluggable OpenAI-compatible translator.
+- `entry/src/main/ets/services/AppServices.ets`, `entry/src/main/ets/entryability/EntryAbility.ets` — startup language & translation wiring.
+- `entry/src/main/resources/{base,zh_CN,en_US,ko_KR,ja_JP}/element/string.json` — 304 synced keys across 5 locales.
+- `entry/src/main/ets/views/SettingsView.ets` — Language switcher & Content Translation configuration UI.
+- `ROADMAP.md`, `DEVLOG.md` — recorded M3.1 completion.
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-27 — HarmonyOS 7.0 Fluid Glass (`uiMaterial.ImmersiveMaterial`), Tap-Anchored Pie-Sector Wheel & Full-Floor Tap
+
+### Date
+2026-12-27
+
+### Goal
+- Replace opaque-tinted `BlurStyle` surfaces with authentic HarmonyOS 7.0 Fluid Glass (`uiMaterial.ImmersiveMaterial` + API 20–25 `backgroundEffect` fallback), anchor the 6-action wheel where the user tapped with transparent icons inside pie sectors, and fix `copyOption` swallowing single taps on comment text.
+
+### Completed
+- **Authentic HarmonyOS 7.0 Fluid Glass (`module.json5`, `GlassSurfaceHelper.ets`, `color.json`, `Index.ets`, `ThreadDetailPage.ets`):**
+  - Enabled `"ohos.arkui.UIMaterial.state": "enable"` metadata in `entry/src/main/module.json5`.
+  - Upgraded `GlassSurfaceHelper.ets` to use `uiMaterial.ImmersiveMaterial` (`ImmersiveStyle.THIN`, `applyShadow: true`, `interactive: true`, `lightEffect: {}`) on API 26+ physical devices (`SGT-AL10` verified API 26 / HarmonyOS `7.0.0.130`), `backgroundEffect` (`radius: 36, saturation: 1.8, brightness: 1.15`) on API 20–25 phones, and flat translucent fallback on non-Vulkan Windows emulators.
+  - Set `.backgroundColor(Color.Transparent)` on all live-glass surfaces (bottom capsule dock, floating `写回复...` pill, radial wheel, floor context pill) so opaque tints never block refraction.
+- **Tap-Anchored Fluid Glass Pie-Sector Wheel (`FloorActionWheelOverlay.ets`):**
+  - Anchors wheel center `(cx, cy)` to tap coordinates `(anchorX, anchorY)`, gently clamped to keep full `228×228vp` circular geometry inside viewport bounds without squishing sectors.
+  - Removed nested circular button badges around icons; added a transparent `Canvas` drawing 6 hairline radial dividers (`30°, 90°, 150°, 210°, 270°, 330°`) + inner `24vp` hub ring, with transparent icons directly inside each pie sector.
+  - Lightened scrim to `#40000000` so thread content behind the glass remains bright enough to refract visibly.
+- **Full-Floor Tap Zone (`ThreadDetailPage.ets`):**
+  - Tracked root `Stack` area via `onAreaChange` to convert `ClickEvent.windowX/windowY` into local wheel anchor coordinates.
+  - Attached `.onClick` to body `Text` (alongside `.copyOption(CopyOptions.LocalDevice)`), quote `Column`, and quote `Text` so tapping anywhere on the floor card opens the wheel while preserving long-press copy and image lightbox taps.
+- **Verification & Deployment:**
+  - `verify_mvp_release.js` PASS (`121` files, `0` secrets, `62` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `273` string keys matched).
+  - `hvigorw.bat assembleHap` `BUILD SUCCESSFUL in 11 s 354 ms`.
+
+### Technical decisions
+- **Soft edge clamping over sector squishing:** Preserves 60° compass muscle memory and full circular refraction when tapping near screen edges.
+- **Runtime API 26 gate (`supportsImmersiveGlass()`):** Uses `uiMaterial.ImmersiveMaterial` cleanly on HarmonyOS 7.0 (`SGT-AL10`) while remaining safe on `compatibleSdkVersion: 6.0.0(20)`.
+
+### Problems / blockers
+- None.
+
+### Next steps
+- User verifies authentic Fluid Glass refraction on the dock, reply pill, and tap-anchored pie-sector wheel on `5MT0226127005615`, then proceeds to **M3.1 (EN/KO/JA UI + Pluggable OpenAI-Compatible Content Translation)**.
+
+### Files changed
+- `entry/src/main/module.json5` — enabled `ohos.arkui.UIMaterial.state`.
+- `commons/common_ui/src/main/ets/theme/GlassSurfaceHelper.ets` — added `ImmersiveMaterial` & `backgroundEffect` helpers.
+- `entry/src/main/resources/{base,dark}/element/color.json` — added translucent `glass_dock_tint`.
+- `entry/src/main/ets/pages/Index.ets` — applied true Fluid Glass to bottom capsule dock.
+- `entry/src/main/ets/views/FloorActionWheelOverlay.ets` — tap-anchored Fluid Glass pie-sector wheel with radial dividers and transparent icons.
+- `entry/src/main/ets/views/ThreadDetailPage.ets` — full-floor tap anchor (`onAreaChange` + text/quote `onClick`) and true Fluid Glass reply pill.
+- `DEVLOG.md` — recorded this update.
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-27 — HarmonyOS 6/7 Fluid Glass UI Polish (#1–#6), Quote Parser Fix & 6-Action Radial Wheel
+
+### Date
+2026-12-27
+
+### Goal
+- Deliver Batch 1 of the approved redesign ahead of M3.1: remove the Board FAB black cutoff band, add combined Like/Dislike status pill, move Thread OP/All & Flat/Tree switches into the top bar (removing top-bar Open in Browser), fix quoted master-floor text parsing, implement the frosted glass 6-action radial wheel wired to verified PKU BBS endpoints, and introduce the HarmonyOS 6/7 floating frosted/fluid glass capsule navigator.
+
+### Completed
+- **Floor-Action API Spike (`docs/spikes/03-write-and-notifications-spike.md`):**
+  - Verified strictly via GET-only inspection of public Nuxt chunks (`DvSSvBPe.js`, `BEwz2RZe.js`, `DiNdhBwt.js`, `B_1BWyBz.js`): `POST /api/posts/<id>/reaction`, `GET /api/reports/categories`, `POST /api/reports`, `POST /api/posts/<id>/reprint`, `GET/POST /api/corpus/nodes`, and `ReadingQuote` (`{ postId, author, lines[], html?, notice? }`).
+- **Core, Network, Parser & Repository:**
+  - Extended `PostFloor` (`postTitle`, `userReaction`, `canReact`, `showReactions`) and added `PostReactionResult`, `ReportCategory`, `CorpusDirectory` in `BbsModels.ets`.
+  - Upgraded `ThreadDetailParser.ets` to split embedded `reading-quote` / `<blockquote>` / `quotehead` HTML and Unicode-escaped plain-text quote markers (`在 ta 的帖子中提到：`, `【 在 ... 的大作中提到: 】`) out of `bodyText` into `quotedText`, read `quote.lines`, and map `quote.postId` → `parentPostId` for Tree Mode.
+  - Added cookie-bearing `BbsHttpClient.getJson()` and zero-auto-retry repository methods (`reactToPost`, `getReportCategories`, `reportPost`, `reprintPost`, `getCorpusDirectories`, `addPostToCorpus`); bumped cache prefix to `thread:v4:`.
+- **Fluid Glass Design & Radial Wheel (`common_ui`, `entry`):**
+  - Created `GlassSurfaceHelper.ets` (enables live `BlurStyle.COMPONENT_THICK` on physical Vulkan devices while keeping `BlurStyle.NONE` on emulators).
+  - Added matching Light/Dark glass tokens (`glass_dock_bg`, `glass_dock_border`, `glass_wheel_bg`, `glass_wheel_item`) and 28 new synced string keys (`273` total in `base` and `zh_CN`).
+  - Fixed Board FAB black cutoff box (`BoardThreadsPage.ets`: `bottom: 0` viewport padding + transparent `96vp` spacer `ListItem`).
+  - Added floating frosted glass capsule bottom dock in `Index.ets` (`barHeight(0)` + `Stack` + `96vp` inner padding across `TopTenView`, `BoardsView`, `FavoritesView`, `SettingsView`).
+  - Created `FloorActionWheelOverlay.ets` (6-sector radial wheel: `点赞 / 点踩 / 举报 / 回复 / 转载 / 收入文集`) and updated `ThreadDetailPage.ets` (4 top-bar icons, clean title card, combined `👍 N | 👎 M` pill, quote separation suppressed on nested tree nodes, tap-floor-to-wheel preserving long-press copy & lightbox, opaque Report/Reprint/Corpus modals, floating glass `写回复...` pill).
+- **Verification & Deployment:**
+  - `verify_mvp_release.js` PASS (`121` files, `0` secrets, `62` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `273` string keys matched).
+  - Offline regex check verified modern & legacy quote marker splitting and author extraction.
+  - `hvigorw.bat assembleHap` `BUILD SUCCESSFUL in 9 s 883 ms`.
+
+### Technical decisions
+- **Device-gated `backgroundBlurStyle`:** Physical HarmonyOS 7.0 devices render real-time frosted/fluid glass while non-Vulkan Windows emulators remain artifact-free.
+- **Tap-floor → 6-action wheel:** Preserves native HarmonyOS long-press text selection/copy and child image lightbox taps with zero gesture conflict.
+- **Unicode-escaped protocol regexes:** Keeps `verify_mvp_release.js` strictly enforcing zero literal Chinese inside `.ets` files.
+
+### Problems / blockers
+- None.
+
+### Next steps
+- Proceed to **Batch 2 — M3.1 Multilingual UI (`en_US` / `ko_KR` / `ja_JP`) & Pluggable Content Translation** (user-configured OpenAI-compatible API key in `AssetStoreKit` + cookie-free `UnauthenticatedHttpClient` + local RDB translation cache).
+
+### Files changed
+- `docs/spikes/03-write-and-notifications-spike.md` — documented verified floor-action & `ReadingQuote` contracts.
+- `commons/common_core/src/main/ets/model/BbsModels.ets`, `commons/common_core/Index.ets` — extended `PostFloor` + action DTOs.
+- `commons/common_network/src/main/ets/client/BbsHttpClient.ets` — added `getJson()`.
+- `data/bbs_datasource/src/main/ets/parser/ThreadDetailParser.ets` — fixed quote extraction, `quote.lines`, `quote.postId`, reaction fields.
+- `data/bbs_datasource/src/main/ets/repository/PkuBbsRepository.ets` — bumped to `thread:v4:`, added 6 floor-action APIs.
+- `commons/common_ui/src/main/ets/theme/GlassSurfaceHelper.ets`, `commons/common_ui/Index.ets` — device-gated live blur helper.
+- `entry/src/main/resources/{base,dark}/element/color.json` & `{base,zh_CN}/element/string.json` — glass tokens & 28 synced strings.
+- `entry/src/main/ets/pages/Index.ets`, `TopTenView.ets`, `BoardsView.ets`, `FavoritesView.ets`, `SettingsView.ets` — floating frosted glass capsule dock.
+- `entry/src/main/ets/views/BoardThreadsPage.ets` — removed FAB bottom black box with edge-to-edge scrolling.
+- `entry/src/main/ets/views/FloorActionWheelOverlay.ets`, `ThreadDetailPage.ets` — 6-action radial wheel, Like/Dislike pill, top-bar icons, clean quotes, opaque modals, floating reply pill.
+- `DEVLOG.md` — recorded this milestone.
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-26 — M2.2 UX Refinements, Dark-Mode Confirm Fix & Rich Editor Roadmap
+
+### Date
+2026-12-26
+
+### Goal
+- Apply all 4 user feedback items from M2.2 real-device testing: board top-bar icon switches + bottom-right compose FAB, Dark Mode confirm modal transparency fix, tap-floor-to-reply interaction, and roadmap tracking for a future rich Markdown-to-BBS-HTML composer.
+
+### Completed
+- **Board Header Icons & Compose FAB (`BoardThreadsPage.ets`):**
+  - Replaced the two capsule toggle cards (`按时间 / 按热度` + `连续流 / 分页`) with two circular icon buttons in the top bar (left of Star & Refresh): Time/Hot (`sys.symbol.clock` / `sys.symbol.flame_fill`) and Continuous/Split (`sys.symbol.list_bullet` / `sys.symbol.rectangle_split_1x2`).
+  - Added a slim 1-line transparent status caption showing the active sort/feed mode and loaded count/page.
+  - Moved **Post a New Thread (`发帖`)** to a bottom-right `56×56vp` floating action button (`sys.symbol.square_and_pencil`) inside a `Stack({ alignContent: Alignment.BottomEnd })` and increased `List` bottom padding to `92vp`.
+- **Dark Mode Confirm Modal Fix (`ComposePage.ets`):**
+  - Replaced semi-transparent `$r('sys.color.comp_background_list_card')` with opaque `$r('app.color.bg_surface')` (`#FFFFFF` Light / `#1A1F29` Dark) on the `确认发布内容` modal card, added subtle `0.5vp` divider border & elevation shadow, darkened scrim to `#A6000000`, and made scrim/card absorb clicks cleanly.
+- **Tap-Floor-to-Reply (`ThreadDetailPage.ets`):**
+  - Removed the repetitive small `回复` capsule pill from every floor header and wired floor-card `.onClick` directly to `openReplyCompose(item.floor)` (preserving image tap → lightbox and text long-press → copy).
+- **Rich Markdown-to-BBS-HTML Roadmap (`PRD.md`, `ROADMAP.md`):**
+  - Added P2 / `FR-14` (`PRD.md`) and **M3.5** (`ROADMAP.md`) covering bold, italic, underline, text/background colors, blockquotes, code blocks, LaTeX/math (`TeX`/`Σ`), and inline image uploads (`POST /api/attachments`).
+- **Verification & Deployment:**
+  - `verify_mvp_release.js` PASS (`119` files, `0` secrets, `60` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `245` string keys matched).
+  - `hvigorw.bat assembleHap` `BUILD SUCCESSFUL in 10 s 837 ms`.
+
+### Technical decisions
+- Used `$r('app.color.bg_surface')` for modal dialogs because HarmonyOS Dark Mode renders `sys.color.comp_background_list_card` semi-transparently over scrims.
+- Kept the bottom `写回复...` bar in `ThreadDetailPage.ets` for top-level thread replies while tapping any floor replies specifically to that floor.
+
+### Problems / blockers
+- None.
+
+### Next steps
+- User verifies the 3 UI/UX updates on physical phone (`5MT0226127005615`) in both Light and Dark modes, then decides next milestone (e.g., Phase 3 `M3.1`–`M3.5`).
+
+### Files changed
+- `entry/src/main/ets/views/BoardThreadsPage.ets` — top-bar sort/feed icons, slim status caption, bottom-right compose FAB.
+- `entry/src/main/ets/views/ComposePage.ets` — opaque Dark Mode confirm modal card and click-absorbing scrim.
+- `entry/src/main/ets/views/ThreadDetailPage.ets` — removed per-floor `回复` pills; enabled tap-floor-to-reply.
+- `PRD.md`, `ROADMAP.md` — recorded Rich Markdown-to-BBS-HTML Composer (`FR-14`, `M3.5`).
+- `DEVLOG.md` — recorded this iteration.
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-26 — Phase 2 M2.2 Compose Thread, Reply, RDB Drafts & Server Favorite Sync
+
+### Date
+2026-12-26
+
+### Goal
+- With explicit user approval, inspect public frontend Nuxt chunks (`D9V0vtgD.js`, `Bio7zReh.js`, `CfgcJJPS.js`, `CarYcOkm.js`) to confirm exact `PostForm` JSON schemas and validation rules.
+- Implement **Phase 2 M2.2**: New Thread & Reply composer, local ArkData RDB draft auto-save, in-memory `x-csrf-token`, explicit preview/confirm overlay, **0 automatic retries on POST**, and best-effort server favorite toggle sync.
+
+### Completed
+- **Verified `PostForm` Contracts (updated `docs/spikes/03-write-and-notifications-spike.md`):**
+  - `POST /api/boards/<slug>/topics` & `POST /api/topics/<topicId>/replies` with `{ title, html, parentPostId?, mediaIds: [], keepAttachmentIds: [], signature: "none", notifyReplies, anonymous, noReply?, submissionKey }`.
+  - `titleMax: 48` (24 CJK / 48 ASCII weighted), `bodyMax: 40000`, `submissionKey` = 32-char random hex, `Re: ` prefix rule, `x-csrf-token` header, `401` on expired session.
+- **Core, Storage & Network:**
+  - Extended `BoardInfo`, `PostFloor`, `ThreadDetailPage` and added `ComposeDraftRecord`, `CreateTopicRequest`, `CreateReplyRequest`, `PublishPostResult`, `APP_STORAGE_FEED_REFRESH_VERSION` in `common_core`.
+  - Created `DraftsStore.ets` (`pkubbs_drafts.db`, ArkData RDB with `ResultSet.close()` in `finally`).
+  - Added in-memory-only `csrfToken` (`setCsrfToken`/`hasCsrfToken`, cleared on logout/cache clear, never logged or persisted) and single-attempt `postJson()` (**0 auto-retries**) in `BbsHttpClient.ets`.
+- **Datasource & Repository:**
+  - Created `ComposeFormatUtil.ets` (`computeTitleWidth`, `formatReplyTitle`, `plainTextToBbsHtml`, `@kit.CryptoArchitectureKit` `generateSubmissionKey`, `extractCsrfTokenFromHtml`).
+  - Parsed `readOnly`/`anonymous` in `BoardThreadListParser.ets` and `topicId`/`locked`/`noReply`/`canReply`/`boardAnonymous` in `ThreadDetailParser.ets`.
+  - Added automatic CSRF sync + `toggleServerFavoriteBoard()`, `createTopic()`, and `createReply()` in `PkuBbsRepository.ets`.
+- **Native HarmonyOS UI (`entry`):**
+  - Created `ComposePage.ets` (draft restore/auto-save/clear, optional quoted-floor toggle, live `x / 24 字` counter, `TextArea` body, board-gated `匿名`/`不可回复`/`回复提醒` toggles, site-rules reminder, explicit **Preview & Confirm** modal overlay, session-expiry recovery preserving draft).
+  - Wired **发帖** button + server favorite sync in `BoardThreadsPage.ets`, per-floor **回复** + bottom **写回复...** bar in `ThreadDetailPage.ets`, and `ROUTE_COMPOSE` in `pages/Index.ets`.
+  - Cleared `draftsStore` on logout in `SettingsView.ets` and `SpikeDiagnosticsView.ets`.
+  - Added 33 externalized string keys identically in `base` and `zh_CN` (`245` total).
+
+### Technical decisions
+- **Zero auto-retries on POST + idempotent `submissionKey` reused across draft saves:** Prevents duplicate posts on flaky networks.
+- **In-memory-only CSRF token:** Never persisted to disk or logged; refreshed seamlessly on demand from `/home` if missing.
+- **No autonomous live POST tests:** Automated verification stops at the Preview/Confirm modal so the user controls any real publish.
+
+### Problems / blockers
+- None pending build & audit.
+
+### Next steps
+1. Run offline audit + unit tests (`ComposeFormatUtil`), build signed & unsigned HAPs, deploy signed HAP to `5MT0226127005615`, and visually verify the Compose UI (without publishing) on Emulator.
+2. User performs manual live test (e.g., draft save, Preview/Confirm, optional real test post on a designated board) or chooses Phase 3 (`M3.1` EN/KO/JA + translation, `M3.2` offline packs, `M3.3` Pad/2-in-1/PC, `M3.4` Service Cards).
+
+### Files changed
+- `commons/common_core/src/main/ets/{layout/Breakpoint,model/BbsModels}.ets`, `Index.ets` — Write/draft models & refresh key.
+- `commons/common_storage/src/main/ets/rdb/DraftsStore.ets`, `Index.ets` — Local ArkData RDB drafts store.
+- `commons/common_network/src/main/ets/client/BbsHttpClient.ets`, `Index.ets` — In-memory CSRF & single-attempt `postJson()`.
+- `data/bbs_datasource/src/main/ets/parser/{ComposeFormatUtil,BoardThreadListParser,ThreadDetailParser}.ets`, `repository/PkuBbsRepository.ets`, `Index.ets` — Formatting, permissions, CSRF sync & write endpoints.
+- `entry/src/main/ets/{entryability/EntryAbility,services/AppServices,model/NavRouteParams,pages/Index}.ets`, `views/{ComposePage,BoardThreadsPage,ThreadDetailPage,SettingsView,SpikeDiagnosticsView}.ets`, `resources/{base,zh_CN}/element/string.json` — Complete M2.2 Compose/Reply UI (`245` keys).
+- `docs/spikes/03-write-and-notifications-spike.md`, `ROADMAP.md`, `DEVLOG.md` — Updated verified specs & Phase 2 status.
+
+### Open questions
+- Optional future M2.x enhancements: image attachment upload (`POST /api/attachments`) and post editing (`POST /api/posts/<id>/revisions`).
+
+---
+
+## 2026-12-26 — Board Continuous Stream, Time/Hot Ranking & Subtitle Deduplication
+
+### Date
+2026-12-26
+
+### Goal
+- Replace single-page 20-thread board browsing with user-switchable **Continuous Infinite Scroll (`连续流`) / Paged (`分页`)** and **Time (`按时间`) / Hot (`按热度`)** ranking in `BoardThreadsPage`.
+- Deduplicate redundant English slug subtitles when the board name already includes the slug (e.g., `跳蚤市场·SecondHand`, `中文系·Chinese`).
+- Wait for explicit user approval before reading `D9V0vtgD.js` or `Bio7zReh.js` (public Nuxt JS chunks for M2.2 POST payload schemas).
+
+### Completed
+- Added `BoardSortMode` (`TIME` / `HOT`), `BoardFeedMode` (`CONTINUOUS` / `PAGED`), `APP_STORAGE_BOARD_SORT`, and `APP_STORAGE_BOARD_FEED` in `common_core`, persisted via `AppPreferencesStore` and hydrated in `EntryAbility`.
+- Rebuilt `BoardThreadsPage.ets` on a virtualized ArkUI `List` with:
+  - Reactive `@StorageLink` segmented pills (**按时间 / 按热度** and **连续流 / 分页**) with `200 ms` `animateTo`.
+  - Continuous auto-loading via `.onReachEnd()` (`450 ms` debounce) with fallback capsule button.
+  - Hot mode stable reply-count ranking + automatic polite warming up to page 3 (~60 recent threads) in Continuous mode and brand-highlighted reply counts.
+  - Paged mode **上一页 / N / M / 下一页** navigation scrolling cleanly to top on page change.
+- Deduplicated redundant slug subtitles in `BoardsView.ets`, `FavoritesView.ets`, and `BoardThreadsPage.ets` (`!name.toLowerCase().includes(slug.toLowerCase())`).
+- Added 10 externalized string keys identically in `base` and `zh_CN` (`212` total).
+- **Verification & Deployment:**
+  - `verify_mvp_release.js`: **PASS** (`116` files, `0` secrets, `57` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `212` string keys matched).
+  - `hvigorw.bat assembleHap`: **`BUILD SUCCESSFUL in 12 s 769 ms`**.
+  - **Phone (`5MT0226127005615`):** Signed HAP installed cleanly (`install bundle successfully.`).
+  - **Emulator (`127.0.0.1:5555`):** Unsigned HAP installed; verified crisp **按时间 / 按热度** & **连续流 / 分页** pill controls, deduplicated `跳蚤市场·SecondHand` title, and clean M2.1 session-expired re-login prompt (zero GPU artifacts). Note: Emulator session expired after fresh login on physical phone; live multi-page scrolling ready to verify on phone.
+
+### Technical decisions
+- **Virtualized `List` with `.onReachEnd()` debounce** keeps continuous scrolling memory-safe and prevents runaway/duplicate page requests.
+- **Zero inspection of `D9V0vtgD.js` / `Bio7zReh.js`** until user approves.
+
+### Problems / blockers
+- Emulator PKU IAAA session expired (expected after signing in on physical phone); user can test live multi-page continuous scrolling & Hot/Time switching directly on their phone.
+
+### Next steps
+- Wait for user approval to read public static frontend JS bundles `D9V0vtgD.js` and `Bio7zReh.js` (GET-only) if moving forward to M2.2 Compose/Reply, or prioritize another milestone.
+
+### Files changed
+- `commons/common_core/src/main/ets/layout/Breakpoint.ets`, `Index.ets` — Added `BoardSortMode`, `BoardFeedMode`, and storage keys.
+- `commons/common_storage/src/main/ets/preferences/AppPreferencesStore.ets` — Added sort/feed mode persistence.
+- `entry/src/main/ets/entryability/EntryAbility.ets` — Hydrated sort/feed preferences.
+- `entry/src/main/ets/views/{BoardThreadsPage,BoardsView,FavoritesView}.ets`, `resources/{base,zh_CN}/element/string.json` — Shipped continuous stream, Time/Hot & Continuous/Paged switches, and subtitle deduplication (`212` keys).
+- `DEVLOG.md` — Logged this update.
+
+### Open questions
+- Whether user approves read-only inspection of `D9V0vtgD.js` and `Bio7zReh.js` for M2.2 Compose/Reply.
+
+---
+
+## 2026-12-26 — Bug 1/2 Fixes, Phase 2 M2.1 (Profile & Re-Auth), M2.3 (Favorites & Notifications) & M2.0b Spike
+
+### Date
+2026-12-26
+
+### Goal
+- Fix Bug 1 (cold-start WebView login flash when already authenticated) and Bug 2 (board search missing non-featured boards like `中文` / `数学`).
+- Ship Phase 2 **M2.1** (read-only Account Profile + non-destructive in-context re-auth overlay) and **M2.3** (Server Favorites `/favorites` sync + `/notifications` reader & unread badge).
+- Run **M2.0b** (strictly GET-only targeted `/_nuxt/*.js` chunk scan) to lock exact API paths, CSRF header, favorite toggle, and attachment upload contracts before M2.2.
+
+### Completed
+- **Bug 1 Fix (Zero Login Flash):** Added `APP_STORAGE_BOOTSTRAP_READY` + `LaunchSplash()` gate in `EntryAbility` & `pages/Index.ets`, distinguished `VerifySessionOutcome` (`authenticated` / `unauthenticated` / `network_error`), and persisted `had_verified_session` for offline resume into cached content.
+- **Bug 2 Fix (Full All-Zones Board Search):** Added 24h persistent all-zones index (`boards:index:v1`, `ensureAllBoardsIndex()` with progressive zone updates and non-clobbering `mergeBoardListsNonClobbering()`), plus **在全部版区中搜索** fallback in `BoardsView` & `SearchPage`. Verified live on Emulator: **`214/214`** boards across all 6 zones with 100% Chinese names (`39/39`, `40/40`, `74/74`, `32/32`, `12/12`, `17/17`); searching `中文` returns **`中文系·Chinese`**.
+- **M2.1 (Account Profile & Re-Auth):** Created `UserProfileParser.ets` (zero extra startup HTTP calls via `peekPrefetchedHomeHtml()`), added native Profile Card (avatar + nickname + verified pill + level + post count + refresh) in `SettingsView`, and switched re-auth in `Index.ets` to an in-context `Stack` overlay (`isReAuthModal` with close button) preserving `NavPathStack`.
+- **M2.3 (Server Favorites & Notifications):** Created `ServerFavoritesParser.ets` & `NotificationsParser.ets`, upgraded `FavoritesView` to 3 tabs (**未名收藏 / 本地帖子 / 本地版面** with unread orange dot, latest-post tap, and 1-tap **导入到本地**), created `NotificationsPage.ets`, and added Notifications icon + unread badge in `TopTenView` & `SettingsView`. Verified live on Emulator: `ServerFavorites parsed: count=6 unread=6`, `Notifications parsed: filter=all items=0 unread=0 page=1/1`.
+- **M2.0b GET-Only Spike (31 APIs, 33 Clues):** Scanned 7 HTML pages (`/home`, `/favorites`, `/boards/CampusInfo`, `/topics/<num>`, `/notifications`, `/boards/CampusInfo/new`, `/posts/<num>/reply`) + 18 prioritized `/_nuxt/*.js` chunks. Confirmed:
+  - CSRF header: **`x-csrf-token`** (from `__NUXT_DATA__.csrf`); `401` on expired API requests.
+  - Endpoints: `/api/boards/<slug>/topics`, `/api/topics/<topicId>/replies`, `POST /api/boards/<slug>/favorite` (`{ action: "add" | "remove" }`), `/api/my/favorites{/order,/read}`, `POST /api/attachments` (`FormData`: `target`, `uploadKey`, `file`, max `20 MB` / `4096 px`), `/api/content/preview`, `/api/reports{/categories}`, `/api/users/suggestions`.
+- **Verification & Deployment:**
+  - `verify_mvp_release.js`: **PASS** (`116` files, `0` secrets, `57` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `202` matching string keys).
+  - `hvigorw.bat assembleHap`: **`BUILD SUCCESSFUL in 16 s 17 ms`**.
+  - **Phone (`5MT0226127005615`):** Signed HAP installed cleanly (launch skipped while screen is locked).
+  - **Emulator (`127.0.0.1:5555`):** Unsigned HAP installed (login preserved); visually inspected Favorites, Board Search (`中文`), Settings Profile Card, and Notifications screenshots — zero GPU artifacts.
+
+### Technical decisions
+- Keep all writes gated behind exact body schema verification (`D9V0vtgD.js`, `Bio7zReh.js`) and explicit user preview/confirm with **0 auto-retries on POST**.
+- Never log nicknames, UIDs, institutions, CSRF token values, cookies, or private messages.
+
+### Problems / blockers
+- Physical phone screen was locked (`Error Code: 10106102`) during auto-launch after install; user can open the app directly once unlocked.
+
+### Next steps
+1. User verifies Bug 1, Bug 2, Profile Card, Server Favorites, and Notifications on their unlocked physical phone.
+2. Run a tiny GET-only inspection of `D9V0vtgD.js` (`boards-slug-new`) and `Bio7zReh.js` (`posts-id-reply`) for exact POST JSON body fields, then implement **M2.2** (Compose Thread & Reply with RDB draft auto-save, `x-csrf-token`, server favorite toggle `POST /api/boards/<slug>/favorite`, preview/confirm, and 0 auto-retries on POST).
+
+### Files changed
+- `commons/common_core/src/main/ets/layout/Breakpoint.ets`, `model/BbsModels.ets`, `Index.ets` — Added bootstrap/unread/profile keys & M2.1/M2.3 models.
+- `commons/common_storage/src/main/ets/preferences/AppPreferencesStore.ets` — Added `had_verified_session`.
+- `commons/common_network/src/main/ets/inspect/M20ContractInspector.ets`, `client/BbsHttpClient.ets`, `Index.ets` — Upgraded M2.0b inspector, `VerifySessionOutcome`, `peekPrefetchedHomeHtml()`.
+- `data/bbs_datasource/src/main/ets/parser/{UserProfileParser,ServerFavoritesParser,NotificationsParser,BoardDirectoryParser}.ets`, `repository/PkuBbsRepository.ets`, `Index.ets` — Added M2.1/M2.3 parsers & 24h all-zones board index.
+- `entry/src/main/ets/entryability/EntryAbility.ets`, `services/AppServices.ets`, `model/NavRouteParams.ets`, `pages/Index.ets`, `views/{LoginWebViewView,BoardsView,SearchPage,TopTenView,FavoritesView,NotificationsPage,SettingsView,SpikeDiagnosticsView}.ets`, `resources/{base,zh_CN}/element/string.json` — Fixed Bug 1/2 and shipped M2.1 + M2.3 (`202` keys).
+- `docs/spikes/03-write-and-notifications-spike.md`, `DEVLOG.md` — Recorded M2.0b verified APIs & progress.
+
+### Open questions
+- Exact POST JSON body field names inside `D9V0vtgD.js` & `Bio7zReh.js`, and which test board (if any) to use for live M2.2 write verification.
+
+---
+
+## 2026-12-26 — Phase 2 M2.0 Read-Only Contract Discovery Spike (`docs/spikes/03-write-and-notifications-spike.md`)
+
+### Date
+2026-12-26
+
+### Goal
+- Execute the strictly GET-only **M2.0** spike on the authenticated `Mate 90 Pro` Emulator (`127.0.0.1:5555`) to map verified contracts for Account Profile, Server Favorites, Notifications/Unread Badge, CSRF token source, and Compose/Reply editors before writing any Phase 2 (P1) UI or POST code.
+
+### Completed
+- Created `commons/common_network/src/main/ets/inspect/M20ContractInspector.ets` (zero PII, zero CSRF/cookie values, strictly redacted schemas & tag-only skeletons) and exported it from `common_network`.
+- Added `getStaticScript()` (restricted strictly to `/_nuxt/` on `bbs.pku.edu.cn`) and strictly GET-only `runM20ReadOnlySpike()` to `BbsHttpClient.ets`.
+- Wired button **6. 运行 M2.0 只读契约探测 (发帖/收藏/通知)** in `SpikeDiagnosticsView.ets` (`171` matching `$r('app.string.*')` keys in `base`/`zh_CN`).
+- Verified offline audit (`verify_mvp_release.js`: **PASS**, `111` files, `0` secrets, `53` `.ets` files, `0` GPU triggers, `0` hardcoded Chinese) and built (`hvigorw.bat assembleHap`: **`BUILD SUCCESSFUL in 10 s 314 ms`**).
+- Hot-installed `entry-default-unsigned.hap` on `Mate 90 Pro` Emulator (`127.0.0.1:5555`, preserving authenticated PKU IAAA session) and triggered **6. 运行 M2.0 只读契约探测** via `uitest`.
+- **Verified Live Contracts (`[M20]` `hilog`):**
+  - **Routes:** `/profile`, `/profile/accounts`, `/users/<num>`, `/preferences`, `/favorites`, `/highlights/favorites`, `/notifications` (`?filter=<val>`), `/boards/<BoardSlug>/new`, `/posts/<num>/reply`.
+  - **CSRF source:** Stored inside `__NUXT_DATA__` (`csrf` key near `uid`, `verified`, `stage`, `institution`), **not** `<meta>` tags.
+  - **Server Favorites (`/favorites`):** `div#favorites-list` → `div.favorite-block` (`a.block-link`, `a.red.dot`, `span.name`, `a.update`) + Nuxt keys (`slug`, `name`, `today`, `readOnly`, `lastPost`, `unread`).
+  - **Notifications (`/notifications`):** `span#icon-mail` → `span.notice-digit`, `div.mail-head` → `div.mail-list` → `div.list-filter` + Nuxt keys (`items`, `paging`, `unread`).
+  - **Post/Board Capability Flags:** `canReply`, `canEdit`, `canDelete`, `canReact`, `canReport`, `canFollow`, `readOnly`, `locked`, `noReply`, `sanctioned`.
+- Documented full findings in `docs/spikes/03-write-and-notifications-spike.md`.
+
+### Technical decisions
+- **Ship read-only P1 first:** `/favorites`, `/notifications`, and `/profile` summary are 100% verified and safe to implement immediately; native POST submission (**M2.2**) stays gated on a targeted M2.0b JS chunk scan (never invent POST URLs/CSRF headers).
+- **Keep Emulator on `unsigned` HAP** so the authenticated PKU IAAA session stays intact while the physical phone is disconnected.
+
+### Problems / blockers
+- First 6 alphabetically-sorted `/_nuxt/*.js` chunks contained no API strings (`JS_API: (none)`, `JS_WRITE: (none)`); follow-up M2.0b should scan the real entry + editor chunks and `/boards/<slug>/new`, `/posts/<num>/reply`.
+
+### Next steps
+1. Implement **M2.1** (read-only account profile card + in-context re-auth hardening) and **M2.3** (server Favorites `/favorites` sync + `/notifications` reader & unread badge).
+2. Run targeted **M2.0b** GET-only JS chunk scan to lock exact POST/CSRF contracts before building **M2.2** Composer & Reply UI.
+
+### Files changed
+- `commons/common_network/src/main/ets/inspect/M20ContractInspector.ets`, `Index.ets`, `client/BbsHttpClient.ets` — Added strictly GET-only M2.0 inspector & runner.
+- `entry/src/main/ets/views/SpikeDiagnosticsView.ets`, `resources/{base,zh_CN}/element/string.json` — Added ActionRow #6 (`171` string keys).
+- `docs/spikes/03-write-and-notifications-spike.md` — Created Phase 2 M2.0 spike report.
+- `DEVLOG.md` — Logged M2.0 completion.
+
+### Open questions
+- Exact POST endpoints, JSON body fields, and CSRF header name for new thread / reply / reactions / favorite toggle (queued for M2.0b).
+
+---
+
+## 2026-12-26 — Real-Device QA Pass (`SGT-AL10`, HarmonyOS 7.0.0.130) & 4 Post-QA Fixes
+
+### Date
+2026-12-26
+
+### Goal
+- Verify `v1.0.0-mvp` on a physical HarmonyOS smartphone (`SGT-AL10`, `7.0.0.130(SP6C00E130R3P3)`) and fix the 4 real-device findings before starting Phase 2 (P1).
+
+### Completed
+- **Real-Device QA (All 8 Checklist Items Passed):**
+  - Confirmed clean startup, PKU IAAA persistence, single startup `/home` prefetch, real Wi-Fi/5G latency (**`178 ms`** for `90 KB` gzip thread HTML, **`12 ms`** parse, **`63–317 ms`** avatars), reactive **按时间 / 楼层树** pill highlight, Search & Web fallback, offline Favorites, themes/font scales/image policies, zero Vulkan GPU tearing, and clean logout.
+- **4 Post-QA Fixes Shipped & Verified on `SGT-AL10`:**
+  1. **Phantom last-floor icon (`iconfont-fatie.png`):** Added `trimPostCardTail()` and split `isUsableAvatarUrl()` / `isUsableContentImageUrl()` in `ThreadDetailParser.ets`; bumped thread cache key to `thread:v3:`.
+  2. **Board search bar jumping above IME:** Pinned `BoardsView` header, `TextInput`, and horizontal zone pills (`.align(Alignment.Start)`) above the vertical `Scroll()`.
+  3. **Unread thread / short `Scroll` vertical centering:** Added `.align(Alignment.Top)` to all vertical `Scroll()` containers across `entry/src/main/ets/`.
+  4. **Chinese board display names in zone tabs (e.g., `学部院系`):** Updated `BoardDirectoryParser.ets` with `pickBetterBoardName()`, `parseSsrDirectory()` single-board card handling, `items` fallback, and redacted `[DATA] Boards meta:` logging; bumped board cache key to `boards:v2:` and hid duplicate `slug` subtitle in `BoardsView.ets`.
+- **Housekeeping:** Added `.sign/` to `.gitignore` and unstaged `.sign/sign-config.json5` (preserved locally).
+
+### Technical decisions
+- Keep local `signingConfigs` and `.sign/` strictly outside Git history.
+- Keep `entry-default-unsigned.hap` for Emulator updates so the Emulator PKU IAAA session stays intact while the physical phone is away.
+
+### Problems / blockers
+- Phone USB connection disconnected while user is away; continuing Phase 2 M2.0 spike on `Mate 90 Pro` Emulator (`127.0.0.1:5555`).
+
+### Next steps
+- Run strictly GET-only **M2.0** contract discovery spike (`M20ContractInspector`) on Emulator and document findings in `docs/spikes/03-write-and-notifications-spike.md`.
+
+### Files changed
+- `.gitignore` — Added `.sign/`.
+- `data/bbs_datasource/src/main/ets/parser/ThreadDetailParser.ets`, `BoardDirectoryParser.ets`, `repository/PkuBbsRepository.ets` — Post-QA parser & cache-key fixes (`thread:v3:`, `boards:v2:`).
+- `entry/src/main/ets/views/{BoardsView,ThreadDetailPage,SearchPage,BoardThreadsPage,TopTenView,FavoritesView,SettingsView,DisclaimerView}.ets`, `pages/Index.ets` — Top-aligned vertical `Scroll` containers & pinned board search header.
+- `DEVLOG.md` — Recorded real-device QA pass and fixes.
+
+### Open questions
+- Exact write/reply, CSRF, server favorites, and mail/notification contracts (resolved in M2.0 spike next).
+
+---
+
 ## 2026-12-26 — Option A: Lock Phase 1 Read-Only MVP (`v1.0.0-mvp`) & Real-Device QA Runbook
 
 ### Date

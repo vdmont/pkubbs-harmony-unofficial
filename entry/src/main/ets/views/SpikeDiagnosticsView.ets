@@ -29,6 +29,7 @@ export struct SpikeDiagnosticsView {
   @State m02Summary: string = '';
   @State m02LoginRedirectWarn: boolean = false;
   @State m02SamplePaths: string[] = [];
+  @State m20Summary: string = '';
   @State actionFeedback: ResourceStr | string = '';
   onLoggedOut: () => void = () => {};
 
@@ -125,6 +126,23 @@ export struct SpikeDiagnosticsView {
     }
   }
 
+  private async runM20Spike(): Promise<void> {
+    if (this.isBusy) {
+      return;
+    }
+    this.isBusy = true;
+    this.actionFeedback = '';
+    this.refreshLocalSnapshot();
+    try {
+      this.m20Summary = await AppServices.bbsHttpClient.runM20ReadOnlySpike();
+    } catch (err) {
+      const bizErr = err as BusinessError;
+      this.m20Summary = `M2.0 spike error: code=${bizErr.code} ${bizErr.message ?? ''}`;
+    } finally {
+      this.isBusy = false;
+    }
+  }
+
   private async flushCookies(): Promise<void> {
     if (this.isBusy) {
       return;
@@ -138,7 +156,10 @@ export struct SpikeDiagnosticsView {
       return;
     }
     await AppServices.clearReadCache();
+    await AppServices.draftsStore.clearAll();
     await AppServices.cookieManager.clearAllCookies();
+    await AppServices.preferencesStore.setHadVerifiedSession(false);
+    AppServices.setUserProfile(null);
     AppServices.clearNavTrail();
     AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, AuthState.UNAUTHENTICATED);
     this.cookieNamesSummary = '';
@@ -148,6 +169,7 @@ export struct SpikeDiagnosticsView {
     this.m02Summary = '';
     this.m02LoginRedirectWarn = false;
     this.m02SamplePaths = [];
+    this.m20Summary = '';
     this.actionFeedback = $r('app.string.diag_logout_done');
     this.onLoggedOut();
   }
@@ -315,6 +337,11 @@ export struct SpikeDiagnosticsView {
         })
         Divider().color($r('sys.color.comp_divider')).strokeWidth(0.5).margin({ left: 48, right: DesignTokens.SPACE_MD })
 
+        this.ActionRow($r('sys.symbol.doc_plaintext'), $r('sys.color.brand'), $r('app.string.diag_btn_m20_spike'), false, () => {
+          this.runM20Spike();
+        })
+        Divider().color($r('sys.color.comp_divider')).strokeWidth(0.5).margin({ left: 48, right: DesignTokens.SPACE_MD })
+
         this.ActionRow($r('sys.symbol.trash'), $r('sys.color.alert'), $r('app.string.diag_btn_logout'), true, () => {
           this.logoutAndClear();
         })
@@ -332,7 +359,8 @@ export struct SpikeDiagnosticsView {
           .width('100%')
       }
 
-      if (this.probeSummary.length > 0 || this.unauthSummary.length > 0 || this.m02Summary.length > 0) {
+      if (this.probeSummary.length > 0 || this.unauthSummary.length > 0 ||
+        this.m02Summary.length > 0 || this.m20Summary.length > 0) {
         Column({ space: DesignTokens.SPACE_SM }) {
           if (this.probeSummary.length > 0) {
             this.ResultBlock($r('app.string.diag_probe_result_title'), this.probeSummary)
@@ -342,6 +370,9 @@ export struct SpikeDiagnosticsView {
           }
           if (this.m02Summary.length > 0) {
             this.ResultBlock($r('app.string.diag_m02_result_title'), this.m02Summary)
+          }
+          if (this.m20Summary.length > 0) {
+            this.ResultBlock($r('app.string.diag_m20_result_title'), this.m20Summary)
           }
         }
         .width('100%')

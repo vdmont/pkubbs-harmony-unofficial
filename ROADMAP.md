@@ -109,9 +109,9 @@ Every milestone follows a tight 5-step loop:
   - Polite foreground / pull-to-refresh check for unread replies, @mentions, or station mail (站内信) (`[Needs Verification]`).
 
 ### Exit Criteria
-- [ ] M2.0 spike report verifies write endpoints, CSRF handling, and site rules before write UI ships.
-- [ ] Compose/reply flows verified with draft recovery, zero duplicate-post retries, and graceful error handling.
-- [ ] Server favorites and notifications/mail verified or cleanly scoped based on upstream constraints.
+- [x] M2.0/M2.0b spike report verifies write endpoints, `PostForm` JSON schemas, and `x-csrf-token` handling before write UI ships (`docs/spikes/03-write-and-notifications-spike.md`).
+- [x] Compose/reply flows implemented with RDB draft recovery, explicit preview/confirm, `0` duplicate-post retries, and graceful session-expiry handling (live publish test reserved for user).
+- [x] Server favorites sync (`GET /favorites` + `POST /api/boards/<slug>/favorite`) and notifications viewer (`GET /notifications` + unread badge) implemented and read-verified live.
 
 ### Risks
 - Stricter anti-spam / CAPTCHA / rate-limit enforcement on write endpoints compared to read endpoints.
@@ -139,13 +139,16 @@ Every milestone follows a tight 5-step loop:
   - Promote `common_ui` to HSP when sharing across extension modules.
 - **M3.4 — HarmonyOS Service Cards (`@kit.FormKit`)**
   - Add `FormExtensionAbility` desktop card displaying a Top Ten snapshot (read from shared local cached snapshot written by the app—avoiding duplicate auth/scraping inside the card process) with deep-link launch into `EntryAbility`.
-- **M3.5 — Release & Official Consultation Readiness (Optional Future Milestone)**
+- **M3.5 — Rich Markdown-to-BBS-HTML Composer & Media Attachments**
+  - Add a formatting toolbar and Markdown→BBS-HTML AST/serializer in `ComposePage` supporting bold, italic, underline, text/background colors, blockquotes, code blocks, LaTeX/math formulas (`TeX`/`Σ`), and live preview.
+  - Integrate inline image uploads via `POST /api/attachments` (`FormData`, respecting verified `20 MB` / `4096 px` limits) while keeping `0` automatic retries on write submission.
+- **M3.6 — Release & Official Consultation Readiness (Optional Future Milestone)**
   - Compliance, privacy, trademark, and performance audit to prepare for potential official consultation with PKU and future AppGallery submission.
 
 ### Exit Criteria
-- [ ] EN/KO/JA UI switching and content translation work cleanly without layout clipping or BBS cookie leakage.
-- [ ] Saved offline threads open cleanly in Airplane Mode with zero network calls.
-- [ ] Split-pane layouts, multi-window resizing, and keyboard/pointer interactions pass verification on HarmonyOS Pad and 2-in-1/PC emulators without losing reading state.
+- [x] EN/KO/JA UI switching and content translation work cleanly without layout clipping or BBS cookie leakage.
+- [x] Saved offline threads open cleanly in Airplane Mode with zero network calls (pending live phone QA sign-off).
+- [x] Split-pane layouts, side rail, Dark-Mode split placeholder, and keyboard/pointer ergonomics verified on `Mate X8` unfolded (`2340×2424`, `MD`) and phone (`5MT0226127005615`); dedicated `tablet_x86` / `pc_all_x86` emulator images are not downloaded locally yet.
 - [ ] Top Ten Service Card renders cleanly in Light/Dark modes and deep-links accurately into `EntryAbility`.
 - [ ] Full accessibility and security regression checks pass.
 

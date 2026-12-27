@@ -6,6 +6,11 @@ export {
   FontScaleLevel,
   ImageLoadPolicy,
   ThreadLayoutMode,
+  BoardSortMode,
+  BoardFeedMode,
+  AppLanguage,
+  TranslationProviderKind,
+  AppLocaleHelper,
   BreakpointHelper,
   APP_STORAGE_BREAKPOINT,
   APP_STORAGE_FONT_SCALE,
@@ -15,6 +20,23 @@ export {
   APP_STORAGE_FAVORITES_VERSION,
   APP_STORAGE_IMAGE_POLICY,
   APP_STORAGE_THREAD_LAYOUT,
+  APP_STORAGE_BOARD_SORT,
+  APP_STORAGE_BOARD_FEED,
+  APP_STORAGE_BOOTSTRAP_READY,
+  APP_STORAGE_UNREAD_COUNT,
+  APP_STORAGE_PROFILE_VERSION,
+  APP_STORAGE_FEED_REFRESH_VERSION,
+  APP_STORAGE_APP_LANGUAGE,
+  APP_STORAGE_EFFECTIVE_LANG,
+  APP_STORAGE_BOARD_LOCALE_VERSION,
+  APP_STORAGE_TRANSLATION_PROVIDER,
+  APP_STORAGE_TRANSLATION_ENABLED,
+  APP_STORAGE_TRANSLATION_CONFIGURED,
+  APP_STORAGE_TRANSLATION_TARGET,
+  APP_STORAGE_OFFLINE_VERSION,
+  APP_STORAGE_HISTORY_VERSION,
+  APP_STORAGE_PENDING_DEEP_LINK,
+  APP_STORAGE_NAV_DEPTH,
   CURRENT_DISCLAIMER_VERSION
 } from './src/main/ets/layout/Breakpoint';
 export {
@@ -31,9 +53,25 @@ export {
   BoardThreadListPage,
   PostAttachment,
   PostFloor,
+  PostReactionResult,
+  ReportCategory,
+  CorpusDirectory,
   ThreadDetailPage,
   FavoriteBoardRecord,
   FavoriteThreadRecord,
+  OfflineThreadRecord,
+  ReadingHistoryRecord,
+  DeepLinkKind,
+  DeepLinkTarget,
+  UserProfileSummary,
+  ServerFavoriteBoard,
+  NotificationFilterOption,
+  NotificationItem,
+  NotificationsPage,
+  ComposeDraftRecord,
+  CreateTopicRequest,
+  CreateReplyRequest,
+  PublishPostResult,
   BbsRepository
 } from './src/main/ets/model/BbsModels';
 export {
@@ -42,3 +80,4 @@ export {
   TranslationProvider,
   NoOpTranslationProvider
 } from './src/main/ets/i18n/TranslationPort';
+export { DeepLinkParser } from './src/main/ets/url/DeepLinkParser';

@@ -38,18 +38,69 @@ function stripQueryFromTopicPath(rawHref: string): string {
   return qIdx >= 0 ? rawHref.substring(0, qIdx) : rawHref;
 }
 
-function isUsableContentImageUrl(rawUrl: string): boolean {
+function isUsableAvatarUrl(rawUrl: string): boolean {
   const trimmed: string = rawUrl.trim();
   if (trimmed.length === 0) {
     return false;
   }
   const lower: string = trimmed.toLowerCase();
   if (lower.startsWith('data:image/') || lower.startsWith('javascript:') ||
-    lower.includes('/_nuxt/') || lower.includes('/static/icon') ||
-    lower.endsWith('.svg') || lower.includes('avatar-frame')) {
+    lower.includes('/_nuxt/') || lower.includes('/v2/images/') ||
+    lower.includes('iconfont') || lower.endsWith('.svg') ||
+    lower.endsWith('.ico') || lower.includes('avatar-frame')) {
     return false;
   }
   return lower.startsWith('/') || lower.startsWith('https://') || lower.startsWith('http://');
+}
+
+function isUsableContentImageUrl(rawUrl: string): boolean {
+  if (!isUsableAvatarUrl(rawUrl)) {
+    return false;
+  }
+  const lower: string = rawUrl.trim().toLowerCase();
+  if (lower.includes('/media/avatars/') || lower.includes('/static/icon')) {
+    return false;
+  }
+  const isSameOriginOrRelative: boolean = lower.startsWith('/') ||
+    lower.startsWith('https://bbs.pku.edu.cn/') ||
+    lower.startsWith('http://bbs.pku.edu.cn/');
+  if (isSameOriginOrRelative) {
+    const pathPart: string = lower.startsWith('/')
+      ? lower
+      : lower.substring(lower.indexOf('/', lower.indexOf('://') + 3));
+    if (pathPart.startsWith('/v2/images/') ||
+      pathPart.startsWith('/images/') ||
+      pathPart.startsWith('/icons/') ||
+      pathPart.startsWith('/assets/') ||
+      pathPart.startsWith('/static/')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function trimPostCardTail(cardHtml: string): string {
+  const lower: string = cardHtml.toLowerCase();
+  const markers: string[] = [
+    '</main>',
+    '<footer',
+    '<script',
+    'id="__nuxt_data__"',
+    'class="pagination',
+    'class="pager',
+    'class="quick-reply',
+    'class="reply-box',
+    'class="floating',
+    'class="float-'
+  ];
+  let cutoff: number = cardHtml.length;
+  for (let i = 0; i < markers.length; i++) {
+    const idx: number = lower.indexOf(markers[i]);
+    if (idx >= 0 && idx < cutoff) {
+      cutoff = idx;
+    }
+  }
+  return cutoff < cardHtml.length ? cardHtml.substring(0, cutoff) : cardHtml;
 }
 
 function normalizeImageUrl(rawUrl: string): string {
@@ -74,7 +125,7 @@ function extractAvatarFromHtml(cardHtml: string): string {
       const srcM: RegExpExecArray | null = ATTR_SRC_REGEX.exec(attrs);
       if (srcM !== null) {
         const u: string = normalizeImageUrl(srcM[1]);
-        if (isUsableContentImageUrl(u)) {
+        if (isUsableAvatarUrl(u)) {
           return u;
         }
       }
@@ -122,6 +173,100 @@ function maskImgHint(url: string): string {
   return url.split('/').slice(0, 3).join('/').replace(/\/\d+/g, '/<num>');
 }
 
+const INLINE_QUOTE_MARKER_REGEX: RegExp = /^\s*(?:\u3010\s*\u5728\s+.+?\s+\u7684\u5927\u4f5c\u4e2d\u63d0\u5230\s*[:\uff1a]\s*\u3011|.+?\s+\u5728\s*(?:ta|\u4ed6|\u5979|\u5176)\s*\u7684(?:\u5e16\u5b50|\u5927\u4f5c)\u4e2d\u63d0\u5230\s*[:\uff1a])\s*$/i;
+const READING_QUOTE_DIV_REGEX: RegExp = /<div\b[^>]*class\s*=\s*["'][^"']*\breading-quote\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi;
+const BLOCKQUOTE_TAG_REGEX: RegExp = /<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi;
+const QUOTEHEAD_P_REGEX: RegExp = /<p\b[^>]*class\s*=\s*["'][^"']*\bquotehead\b[^"']*["'][^>]*>[\s\S]*?<\/p>/gi;
+const BLOCKQUOTE_P_REGEX: RegExp = /<p\b[^>]*class\s*=\s*["'][^"']*\bblockquote\b[^"']*["'][^>]*>([\s\S]*?)<\/p>/gi;
+
+interface SplitBodyQuoteResult {
+  bodyText: string;
+  inlineQuote: string;
+}
+
+function splitPlainTextInlineQuote(text: string): SplitBodyQuoteResult {
+  if (text.length === 0) {
+    return { bodyText: '', inlineQuote: '' };
+  }
+  const lines: string[] = text.split('\n');
+  let markerIdx: number = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (INLINE_QUOTE_MARKER_REGEX.test(lines[i])) {
+      markerIdx = i;
+      break;
+    }
+  }
+  if (markerIdx < 0) {
+    return { bodyText: text.trim(), inlineQuote: '' };
+  }
+  const bodyPart: string = lines.slice(0, markerIdx).join('\n').trim();
+  const markerLine: string = lines[markerIdx].trim();
+  const quoteLines: string[] = [];
+  for (let i = markerIdx + 1; i < lines.length; i++) {
+    const trimmedLine: string = lines[i].trim();
+    if (trimmedLine.length > 0) {
+      quoteLines.push(lines[i].replace(/^\s*:\s?/, '').replace(/\s+$/g, ''));
+    }
+  }
+  // Extract author cleanly from "author 在 ta 的帖子中提到："
+  const authorMatch: RegExpExecArray | null = /^(.+?)\s+\u5728\s*(?:ta|\u4ed6|\u5979|\u5176)\s*\u7684(?:\u5e16\u5b50|\u5927\u4f5c)\u4e2d\u63d0\u5230\s*[:\uff1a]/i.exec(markerLine);
+  const authorName: string = authorMatch !== null ? authorMatch[1].trim() : '';
+  const quotedBody: string = quoteLines.join('\n').trim();
+  const inlineQuote: string = quotedBody.length > 0
+    ? (authorName.length > 0 ? `${authorName}: ${quotedBody}` : quotedBody)
+    : '';
+  return {
+    bodyText: bodyPart,
+    inlineQuote: inlineQuote
+  };
+}
+
+function splitBodyAndInlineQuote(rawHtml: string, rawBodyFallback: string): SplitBodyQuoteResult {
+  const quoteChunks: string[] = [];
+  let strippedHtml: string = rawHtml;
+  if (rawHtml.length > 0) {
+    READING_QUOTE_DIV_REGEX.lastIndex = 0;
+    strippedHtml = strippedHtml.replace(READING_QUOTE_DIV_REGEX, (_match: string, inner: string): string => {
+      const cleaned: string = HtmlEntityUtil.htmlToReadableText(inner);
+      if (cleaned.length > 0) {
+        const splitInner: SplitBodyQuoteResult = splitPlainTextInlineQuote(cleaned);
+        quoteChunks.push(splitInner.inlineQuote.length > 0 ? splitInner.inlineQuote : cleaned);
+      }
+      return '\n';
+    });
+    BLOCKQUOTE_TAG_REGEX.lastIndex = 0;
+    strippedHtml = strippedHtml.replace(BLOCKQUOTE_TAG_REGEX, (_match: string, inner: string): string => {
+      const cleaned: string = HtmlEntityUtil.htmlToReadableText(inner);
+      if (cleaned.length > 0) {
+        quoteChunks.push(cleaned);
+      }
+      return '\n';
+    });
+    QUOTEHEAD_P_REGEX.lastIndex = 0;
+    strippedHtml = strippedHtml.replace(QUOTEHEAD_P_REGEX, '\n');
+    BLOCKQUOTE_P_REGEX.lastIndex = 0;
+    strippedHtml = strippedHtml.replace(BLOCKQUOTE_P_REGEX, (_match: string, inner: string): string => {
+      const cleaned: string = HtmlEntityUtil.htmlToReadableText(inner);
+      if (cleaned.length > 0) {
+        quoteChunks.push(cleaned);
+      }
+      return '\n';
+    });
+  }
+
+  const candidateText: string = strippedHtml.length > 0
+    ? HtmlEntityUtil.htmlToReadableText(strippedHtml)
+    : rawBodyFallback;
+  const plainSplit: SplitBodyQuoteResult = splitPlainTextInlineQuote(candidateText);
+  if (plainSplit.inlineQuote.length > 0) {
+    quoteChunks.push(plainSplit.inlineQuote);
+  }
+  return {
+    bodyText: plainSplit.bodyText,
+    inlineQuote: quoteChunks.join('\n').trim()
+  };
+}
+
 function extractQuoteText(post: NuxtValue): string {
   const candidateKeys: string[] = ['quote', 'replyQuote', 'rootQuote'];
   for (let i = 0; i < candidateKeys.length; i++) {
@@ -132,21 +277,59 @@ function extractQuoteText(post: NuxtValue): string {
     if (q.kind === 'string') {
       const cleaned: string = HtmlEntityUtil.htmlToReadableText(q.asString());
       if (cleaned.length > 0) {
-        return cleaned;
+        const splitQ: SplitBodyQuoteResult = splitPlainTextInlineQuote(cleaned);
+        return splitQ.inlineQuote.length > 0 ? splitQ.inlineQuote : cleaned;
       }
     } else if (q.kind === 'object') {
-      const rawHtml: string = firstNonEmpty(
-        q.get('html')?.asString() ?? '',
-        firstNonEmpty(q.get('content')?.asString() ?? '', q.get('text')?.asString() ?? '')
-      );
       const author: string = firstNonEmpty(
         q.get('author')?.asString() ?? '',
         firstNonEmpty(q.get('nickname')?.asString() ?? '', q.get('username')?.asString() ?? '')
       ).trim();
-      const cleaned: string = HtmlEntityUtil.htmlToReadableText(rawHtml);
-      if (cleaned.length > 0) {
-        return author.length > 0 ? `${author}: ${cleaned}` : cleaned;
+
+      // Verified ReadingQuote schema (`B_1BWyBz.js`): { postId, author, lines: string[], html?, notice? }
+      const notice: string = (q.get('notice')?.asString() ?? '').trim();
+      let cleaned: string = '';
+      if (notice.length > 0) {
+        cleaned = HtmlEntityUtil.decodeHtmlEntities(notice).trim();
+      } else {
+        const linesNode: NuxtValue | null = q.get('lines');
+        if (linesNode !== null && linesNode.kind === 'array') {
+          const lineItems: NuxtValue[] = linesNode.asArray();
+          const joinedLines: string[] = [];
+          for (let j = 0; j < lineItems.length; j++) {
+            const li: NuxtValue = lineItems[j];
+            if (li.kind === 'string') {
+              const decoded: string = HtmlEntityUtil.decodeHtmlEntities(li.asString()).trim();
+              if (decoded.length > 0 && !INLINE_QUOTE_MARKER_REGEX.test(decoded)) {
+                joinedLines.push(decoded);
+              }
+            }
+          }
+          cleaned = joinedLines.join('\n').trim();
+        }
+        if (cleaned.length === 0) {
+          const rawHtml: string = firstNonEmpty(
+            q.get('html')?.asString() ?? '',
+            firstNonEmpty(q.get('content')?.asString() ?? '', q.get('text')?.asString() ?? '')
+          );
+          cleaned = HtmlEntityUtil.htmlToReadableText(rawHtml);
+        }
       }
+      if (cleaned.length > 0) {
+        const cleanAuthor: string = HtmlEntityUtil.decodeHtmlEntities(author);
+        return cleanAuthor.length > 0 ? `${cleanAuthor}: ${cleaned}` : cleaned;
+      }
+    }
+  }
+  return '';
+}
+
+function extractQuotePostId(post: NuxtValue): string {
+  const q: NuxtValue | null = post.get('quote');
+  if (q !== null && q.kind === 'object') {
+    const pid: string = (q.get('postId')?.asString() ?? '').trim();
+    if (pid.length > 0 && pid !== '0') {
+      return pid;
     }
   }
   return '';
@@ -254,7 +437,7 @@ function parseAllSsrPostCards(html: string): SsrPostMeta[] {
   }
   const list: SsrPostMeta[] = [];
   for (let i = 1; i < chunks.length; i++) {
-    const card: string = chunks[i];
+    const card: string = trimPostCardTail(chunks[i]);
     const idMatch: RegExpExecArray | null = POST_ID_ANCHOR_REGEX.exec(card);
     const userMatch: RegExpExecArray | null = USERNAME_REGEX.exec(card);
     const contentMatch: RegExpExecArray | null = RICH_CONTENT_REGEX.exec(card);
@@ -263,7 +446,7 @@ function parseAllSsrPostCards(html: string): SsrPostMeta[] {
     const author: string = userMatch !== null ? HtmlEntityUtil.stripHtmlTags(userMatch[1]) : '';
     const avatarUrl: string = extractAvatarFromHtml(card);
     const bodyHtml: string = contentMatch !== null ? contentMatch[1] : '';
-    const bodyText: string = HtmlEntityUtil.htmlToReadableText(bodyHtml);
+    const splitSsr: SplitBodyQuoteResult = splitBodyAndInlineQuote(bodyHtml, '');
     // Scan the whole card (excluding nav/portrait) so attachments rendered outside .bbs-rich-content are caught too!
     const imageUrls: string[] = extractContentImagesFromHtml(card);
     list.push({
@@ -271,7 +454,7 @@ function parseAllSsrPostCards(html: string): SsrPostMeta[] {
       author: author,
       avatarUrl: avatarUrl,
       isOp: isOp,
-      bodyText: bodyText,
+      bodyText: splitSsr.bodyText,
       imageUrls: imageUrls
     });
   }
@@ -397,6 +580,31 @@ export class ThreadDetailParser {
     );
 
     const hasMore: boolean = !isSinglePost && totalPages > currentPage;
+    const topicNode: NuxtValue | null = NuxtDevalueParser.findFirstObjectProperty(nuxtRoot, 'topic');
+    let topicId: string = '';
+    if (topicNode !== null && topicNode.kind === 'object') {
+      topicId = (topicNode.get('id')?.asString() ?? '').trim();
+    }
+    if (topicId.length === 0) {
+      const mTopic: RegExpExecArray | null = /\/topics\/(\d+)/.exec(firstNonEmpty(fullTopicPath, requestedDetailPath));
+      if (mTopic !== null) {
+        topicId = mTopic[1];
+      }
+    }
+    const locked: boolean = (topicNode !== null && topicNode.kind === 'object'
+      ? (topicNode.get('locked')?.asBoolean(false) ?? false)
+      : false);
+    const noReply: boolean = (topicNode !== null && topicNode.kind === 'object'
+      ? ((topicNode.get('noReply')?.asBoolean(false) ?? false) || (topicNode.get('rootNoReply')?.asBoolean(false) ?? false))
+      : false);
+    const accessNode: NuxtValue | null = NuxtDevalueParser.findFirstObjectProperty(nuxtRoot, 'access');
+    const boardAnonymous: boolean = (boardNode !== null && boardNode.kind === 'object'
+      ? (boardNode.get('anonymous')?.asBoolean(false) ?? false)
+      : false) || (accessNode !== null && accessNode.kind === 'object'
+        ? (accessNode.get('anonymous')?.asBoolean(false) ?? false)
+        : false);
+    const canReply: boolean = !locked && !noReply &&
+      (posts.length === 0 ? true : (posts[0].canReply !== false));
 
     return {
       title: title,
@@ -409,7 +617,12 @@ export class ThreadDetailParser {
       currentPage: currentPage,
       totalPages: totalPages,
       hasMore: hasMore,
-      fetchedAt: Date.now()
+      fetchedAt: Date.now(),
+      topicId: topicId,
+      canReply: canReply,
+      locked: locked,
+      noReply: noReply,
+      boardAnonymous: boardAnonymous
     };
   }
 
@@ -454,19 +667,46 @@ export class ThreadDetailParser {
     const ipRegion: string = HtmlEntityUtil.decodeHtmlEntities(post.get('ipRegion')?.asString() ?? '').trim();
     const likes: number = post.get('likes')?.asNumber(0) ?? 0;
     const dislikes: number = post.get('dislikes')?.asNumber(0) ?? 0;
-    const rawBody: string = extractBodyText(post);
-    const bodyText: string = firstNonEmpty(rawBody, ssrMeta !== undefined ? ssrMeta.bodyText : '');
-    const quotedText: string = extractQuoteText(post);
+    const userReactionRaw: string = (post.get('reaction')?.asString() ?? 'none').trim().toLowerCase();
+    const userReaction: string = (userReactionRaw === 'like' || userReactionRaw === 'dislike') ? userReactionRaw : 'none';
+    const canReactExplicit: NuxtValue | null = post.get('canReact');
+    const canReact: boolean = canReactExplicit !== null && canReactExplicit.kind === 'boolean'
+      ? canReactExplicit.asBoolean(true)
+      : true;
+    const showReactionsExplicit: NuxtValue | null = post.get('showReactions');
+    const showReactions: boolean = showReactionsExplicit !== null && showReactionsExplicit.kind === 'boolean'
+      ? showReactionsExplicit.asBoolean(true)
+      : true;
+    const postTitle: string = HtmlEntityUtil.decodeHtmlEntities((post.get('title')?.asString() ?? '').trim());
+    const canReplyExplicit: NuxtValue | null = post.get('canReply');
+    const floorCanReply: boolean = canReplyExplicit !== null && canReplyExplicit.kind === 'boolean'
+      ? canReplyExplicit.asBoolean(true)
+      : true;
 
-    const parentPostId: string = firstNonEmpty(
+    const rawHtml: string = post.get('html')?.asString() ?? '';
+    const rawFallbackBody: string = extractBodyText(post);
+    const bodySplit: SplitBodyQuoteResult = splitBodyAndInlineQuote(
+      rawHtml,
+      firstNonEmpty(rawFallbackBody, ssrMeta !== undefined ? ssrMeta.bodyText : '')
+    );
+    const bodyText: string = bodySplit.bodyText;
+    const structuredQuote: string = extractQuoteText(post);
+    const quotedText: string = firstNonEmpty(structuredQuote, bodySplit.inlineQuote);
+
+    const explicitParentId: string = firstNonEmpty(
       post.get('parentPostId')?.asString() ?? '',
       firstNonEmpty(post.get('replyToPostId')?.asString() ?? '', post.get('quotePostId')?.asString() ?? '')
     ).trim();
+    const quotePostId: string = extractQuotePostId(post);
+    const parentPostId: string = (explicitParentId.length > 0 && explicitParentId !== '0')
+      ? explicitParentId
+      : quotePostId;
     const rootPostId: string = (post.get('rootPostId')?.asString() ?? '').trim();
 
     const media: ParsedMediaBundle = ThreadDetailParser.buildMediaBundle(post, ssrMeta);
 
-    if (bodyText.length === 0 && media.imageUrls.length === 0 && media.attachments.length === 0 && postId.length === 0) {
+    if (bodyText.length === 0 && quotedText.length === 0 && media.imageUrls.length === 0 &&
+      media.attachments.length === 0 && postId.length === 0) {
       return null;
     }
     return {
@@ -484,7 +724,12 @@ export class ThreadDetailParser {
       likes: likes > 0 ? likes : 0,
       dislikes: dislikes > 0 ? dislikes : 0,
       imageUrls: media.imageUrls,
-      attachments: media.attachments
+      attachments: media.attachments,
+      canReply: floorCanReply,
+      postTitle: postTitle,
+      userReaction: userReaction,
+      canReact: canReact,
+      showReactions: showReactions
     };
   }
 

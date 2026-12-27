@@ -5,17 +5,27 @@ import {
   BoardDirectoryData,
   BoardInfo,
   BoardThreadListPage,
+  CorpusDirectory,
+  CreateReplyRequest,
+  CreateTopicRequest,
   HomeFeedData,
+  NotificationsPage,
   PostFloor,
+  PostReactionResult,
+  PublishPostResult,
+  ReportCategory,
   SafeLogger,
+  ServerFavoriteBoard,
   SessionStatus,
   ThreadDetailPage,
   ThreadSummary,
+  UserProfileSummary,
   sanitizeUrlForLog
 } from '@pkubbs/common_core';
 import {
   BbsHtmlResponse,
   BbsHttpClient,
+  BbsJsonPostResponse,
   HostAllowlist,
   PKU_BBS_HOME_URL,
   PKU_BBS_ORIGIN,
@@ -23,10 +33,18 @@ import {
 } from '@pkubbs/common_network';
 import { CachedPayloadRecord, ReadCacheStore } from '@pkubbs/common_storage';
 import { CacheEntry, LruCache } from '../cache/LruCache';
-import { BoardDirectoryParser } from '../parser/BoardDirectoryParser';
+import { BoardDirectoryParser, mergeBoardListsNonClobbering } from '../parser/BoardDirectoryParser';
 import { BoardThreadListParser } from '../parser/BoardThreadListParser';
+import {
+  BODY_MAX_CHARS,
+  ComposeFormatUtil,
+  TITLE_MAX_WIDTH
+} from '../parser/ComposeFormatUtil';
 import { HomeFeedParser } from '../parser/HomeFeedParser';
+import { NotificationsParser } from '../parser/NotificationsParser';
+import { ServerFavoritesParser } from '../parser/ServerFavoritesParser';
 import { ThreadDetailParser } from '../parser/ThreadDetailParser';
+import { UserProfileParser } from '../parser/UserProfileParser';
 
 export type CacheHitSource = 'l1' | 'l2';
 
@@ -39,8 +57,13 @@ export interface CachedDataResult<T> {
 
 const TTL_HOME_MS: number = 2 * 60 * 1000;
 const TTL_BOARDS_MS: number = 15 * 60 * 1000;
+const TTL_BOARD_INDEX_MS: number = 24 * 60 * 60 * 1000;
 const TTL_BOARD_THREADS_MS: number = 60 * 1000;
 const TTL_THREAD_DETAIL_MS: number = 3 * 60 * 1000;
+const TTL_PROFILE_MS: number = 5 * 60 * 1000;
+const TTL_SERVER_FAVS_MS: number = 5 * 60 * 1000;
+const TTL_NOTIFICATIONS_MS: number = 60 * 1000;
+const MAX_INDEX_ZONES: number = 20;
 
 export class PkuBbsRepository implements BbsRepository {
   private readonly httpClient: BbsHttpClient;
@@ -48,11 +71,19 @@ export class PkuBbsRepository implements BbsRepository {
   private readonly diskCache: ReadCacheStore | null;
 
   private readonly homeCache: LruCache<HomeFeedData> = new LruCache<HomeFeedData>(2);
-  private readonly boardsCache: LruCache<BoardDirectoryData> = new LruCache<BoardDirectoryData>(15);
+  private readonly boardsCache: LruCache<BoardDirectoryData> = new LruCache<BoardDirectoryData>(25);
   private readonly boardThreadsCache: LruCache<BoardThreadListPage> = new LruCache<BoardThreadListPage>(30);
   private readonly threadDetailCache: LruCache<ThreadDetailPage> = new LruCache<ThreadDetailPage>(40);
+  private readonly profileCache: LruCache<UserProfileSummary> = new LruCache<UserProfileSummary>(2);
+  private readonly serverFavsCache: LruCache<ServerFavoriteBoard[]> = new LruCache<ServerFavoriteBoard[]>(2);
+  private readonly notificationsCache: LruCache<NotificationsPage> = new LruCache<NotificationsPage>(10);
+  private allBoardsIndexMap: Map<string, BoardInfo> = new Map<string, BoardInfo>();
+  private boardIndexSavedAt: number = 0;
 
   private inFlightHome: Promise<HomeFeedData> | null = null;
+  private inFlightBoardIndex: Promise<BoardInfo[]> | null = null;
+  private inFlightProfile: Promise<UserProfileSummary | null> | null = null;
+  private inFlightServerFavs: Promise<ServerFavoriteBoard[]> | null = null;
   private readonly inFlightBoards: Map<string, Promise<BoardDirectoryData>> =
     new Map<string, Promise<BoardDirectoryData>>();
   private readonly inFlightBoardThreads: Map<string, Promise<BoardThreadListPage>> =
@@ -75,7 +106,7 @@ export class PkuBbsRepository implements BbsRepository {
   }
 
   private boardsKey(sectionParam: string): string {
-    return `boards:${sectionParam.trim() || 'all'}`;
+    return `boards:v2:${sectionParam.trim() || 'all'}`;
   }
 
   private boardThreadsKey(boardSlug: string, page: number): string {
@@ -83,7 +114,46 @@ export class PkuBbsRepository implements BbsRepository {
   }
 
   private threadKey(detailPath: string, page: number): string {
-    return `thread:v2:${detailPath.trim().split('#')[0]}:p${page}`;
+    return `thread:v4:${detailPath.trim().split('#')[0]}:p${page}`;
+  }
+
+  private boardIndexKey(): string {
+    return 'boards:index:v1';
+  }
+
+  private profileKey(): string {
+    return 'profile:v1';
+  }
+
+  private serverFavsKey(): string {
+    return 'server_favorites:v1';
+  }
+
+  private notificationsKey(filter: string, page: number): string {
+    return `notifications:${filter.trim() || 'all'}:p${page}`;
+  }
+
+  private mergeIntoAllBoardsIndex(boards: BoardInfo[]): void {
+    if (boards.length === 0) {
+      return;
+    }
+    const current: BoardInfo[] = [];
+    this.allBoardsIndexMap.forEach((b: BoardInfo) => {
+      current.push(b);
+    });
+    const merged: BoardInfo[] = mergeBoardListsNonClobbering(current, boards);
+    this.allBoardsIndexMap.clear();
+    for (let i = 0; i < merged.length; i++) {
+      this.allBoardsIndexMap.set(merged[i].slug.toLowerCase(), merged[i]);
+    }
+  }
+
+  private currentIndexedBoards(): BoardInfo[] {
+    const out: BoardInfo[] = [];
+    this.allBoardsIndexMap.forEach((b: BoardInfo) => {
+      out.push(b);
+    });
+    return out;
   }
 
   private saveToDiskAsync(key: string, kind: string, data: Object, savedAt: number): void {
@@ -151,6 +221,7 @@ export class PkuBbsRepository implements BbsRepository {
         const seeded: HomeFeedData = HomeFeedParser.parse(prefetched);
         const now: number = Date.now();
         this.homeCache.set(key, seeded, now);
+        this.mergeIntoAllBoardsIndex(seeded.hotBoards);
         this.saveToDiskAsync(key, 'home', seeded, now);
         SafeLogger.info(
           `[DATA] Home seeded from startup verify: topTen=${seeded.topTen.length} hotBoards=${seeded.hotBoards.length}`
@@ -170,11 +241,309 @@ export class PkuBbsRepository implements BbsRepository {
     }
   }
 
+  private syncCsrfFromHtml(html: string): void {
+    const token: string = ComposeFormatUtil.extractCsrfTokenFromHtml(html);
+    if (token.length > 0) {
+      this.httpClient.setCsrfToken(token);
+    }
+  }
+
+  private async ensureCsrfToken(): Promise<void> {
+    if (this.httpClient.hasCsrfToken()) {
+      return;
+    }
+    const resp: BbsHtmlResponse = await this.httpClient.getHtml(PKU_BBS_HOME_URL);
+    this.syncCsrfFromHtml(resp.html);
+  }
+
+  private extractLocationFromResponse(bodyText: string): string {
+    try {
+      if (bodyText.trim().startsWith('{')) {
+        const parsed: Record<string, Object | undefined> = JSON.parse(bodyText) as Record<string, Object | undefined>;
+        const loc: Object | undefined = parsed['location'];
+        if (typeof loc === 'string' && loc.trim().length > 0) {
+          return loc.trim();
+        }
+      }
+    } catch (_err) {
+      // Ignore non-JSON body
+    }
+    return '';
+  }
+
+  async toggleServerFavoriteBoard(boardSlug: string, add: boolean): Promise<void> {
+    const slug: string = boardSlug.trim();
+    if (slug.length === 0) {
+      return;
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/boards/${encodeURIComponent(slug)}/favorite`;
+    const body: string = JSON.stringify({ action: add ? 'add' : 'remove' });
+    await this.httpClient.postJson(url, body);
+    this.serverFavsCache.clear();
+  }
+
+  /**
+   * Publishes a new topic using exact verified PostForm (`CfgcJJPS.js`) schema.
+   * ZERO automatic retries on POST.
+   */
+  async createTopic(req: CreateTopicRequest): Promise<PublishPostResult> {
+    const safeSlug: string = req.boardSlug.trim();
+    const safeTitle: string = req.title.trim();
+    const safeBody: string = req.plainBody;
+    if (safeSlug.length === 0) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Board slug cannot be empty');
+    }
+    if (safeTitle.length === 0) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Title cannot be empty');
+    }
+    if (ComposeFormatUtil.computeTitleWidth(safeTitle) > TITLE_MAX_WIDTH) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Title exceeds 48 weighted units');
+    }
+    if (safeBody.trim().length === 0) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Body cannot be empty');
+    }
+    if (safeBody.length > BODY_MAX_CHARS) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Body exceeds maximum length');
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/boards/${encodeURIComponent(safeSlug)}/topics`;
+    const payload: Record<string, Object> = {
+      'title': safeTitle,
+      'html': ComposeFormatUtil.plainTextToBbsHtml(safeBody),
+      'mediaIds': [],
+      'keepAttachmentIds': [],
+      'signature': 'none',
+      'notifyReplies': req.notifyReplies && !req.anonymous,
+      'anonymous': req.anonymous,
+      'noReply': req.noReply,
+      'submissionKey': req.submissionKey.length > 0 ? req.submissionKey : ComposeFormatUtil.generateSubmissionKey()
+    };
+    const resp: BbsJsonPostResponse = await this.httpClient.postJson(url, JSON.stringify(payload));
+    this.boardThreadsCache.clear();
+    return { location: this.extractLocationFromResponse(resp.bodyText) };
+  }
+
+  /**
+   * Publishes a reply to a topic/floor using exact verified PostForm (`CfgcJJPS.js`) schema.
+   * ZERO automatic retries on POST.
+   */
+  async createReply(req: CreateReplyRequest): Promise<PublishPostResult> {
+    const safeTopicId: string = req.topicId.trim();
+    const safeTitle: string = req.title.trim().length > 0 ? req.title.trim() : 'Re: ';
+    const safeBody: string = req.plainBody;
+    if (!/^\d+$/.test(safeTopicId)) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Invalid topic ID');
+    }
+    if (ComposeFormatUtil.computeTitleWidth(safeTitle) > TITLE_MAX_WIDTH) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Title exceeds 48 weighted units');
+    }
+    if (safeBody.trim().length === 0) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Body cannot be empty');
+    }
+    if (safeBody.length > BODY_MAX_CHARS) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Body exceeds maximum length');
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/topics/${encodeURIComponent(safeTopicId)}/replies`;
+    const payload: Record<string, Object> = {
+      'title': safeTitle,
+      'html': ComposeFormatUtil.plainTextToBbsHtml(safeBody),
+      'mediaIds': [],
+      'keepAttachmentIds': [],
+      'signature': 'none',
+      'notifyReplies': req.notifyReplies && !req.anonymous,
+      'anonymous': req.anonymous,
+      'submissionKey': req.submissionKey.length > 0 ? req.submissionKey : ComposeFormatUtil.generateSubmissionKey()
+    };
+    const parentNum: number = /^\d+$/.test(req.parentPostId.trim()) ? parseInt(req.parentPostId.trim(), 10) : 0;
+    if (req.quoteEnabled && parentNum > 0) {
+      payload['parentPostId'] = parentNum;
+    }
+    const resp: BbsJsonPostResponse = await this.httpClient.postJson(url, JSON.stringify(payload));
+    this.threadDetailCache.clear();
+    return { location: this.extractLocationFromResponse(resp.bodyText) };
+  }
+
+  /**
+   * Reacts to a floor (`like`, `dislike`, or `none`) via verified `/api/posts/<id>/reaction`.
+   * ZERO automatic retries on POST.
+   */
+  async reactToPost(postId: string, value: string): Promise<PostReactionResult> {
+    const safePostId: string = postId.trim();
+    if (!/^\d+$/.test(safePostId)) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Invalid post ID');
+    }
+    const safeValue: string = (value === 'like' || value === 'dislike') ? value : 'none';
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/posts/${encodeURIComponent(safePostId)}/reaction`;
+    const body: string = JSON.stringify({ value: safeValue });
+    const resp: BbsJsonPostResponse = await this.httpClient.postJson(url, body);
+    this.threadDetailCache.clear();
+    let likes: number = 0;
+    let dislikes: number = 0;
+    let reaction: string = safeValue;
+    try {
+      const parsed: Record<string, Object | undefined> = JSON.parse(resp.bodyText) as Record<string, Object | undefined>;
+      if (typeof parsed['likes'] === 'number') {
+        likes = parsed['likes'] as number;
+      }
+      if (typeof parsed['dislikes'] === 'number') {
+        dislikes = parsed['dislikes'] as number;
+      }
+      if (typeof parsed['reaction'] === 'string') {
+        reaction = parsed['reaction'] as string;
+      }
+    } catch (_err) {
+      // Fallback to requested state
+    }
+    return { likes: likes, dislikes: dislikes, reaction: reaction };
+  }
+
+  /**
+   * Loads verified report categories via `GET /api/reports/categories`.
+   */
+  async getReportCategories(): Promise<ReportCategory[]> {
+    const url: string = `${PKU_BBS_ORIGIN}/api/reports/categories`;
+    const bodyText: string = await this.httpClient.getJson(url);
+    const out: ReportCategory[] = [];
+    try {
+      const parsed: Object = JSON.parse(bodyText) as Object;
+      if (Array.isArray(parsed)) {
+        for (let i = 0; i < parsed.length; i++) {
+          const item: Record<string, Object | undefined> = parsed[i] as Record<string, Object | undefined>;
+          const key: string = typeof item['key'] === 'string' ? (item['key'] as string).trim() : '';
+          const label: string = typeof item['label'] === 'string' ? (item['label'] as string).trim() : key;
+          if (key.length > 0) {
+            out.push({ key: key, label: label });
+          }
+        }
+      }
+    } catch (_err) {
+      SafeLogger.warn('Failed to parse report categories JSON');
+    }
+    return out;
+  }
+
+  /**
+   * Submits a post report via verified `POST /api/reports`. Returns `true` if already reported.
+   * ZERO automatic retries on POST.
+   */
+  async reportPost(postId: string, category: string, note: string): Promise<boolean> {
+    const safePostId: string = postId.trim();
+    if (!/^\d+$/.test(safePostId)) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Invalid post ID');
+    }
+    if (category.trim().length === 0) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Report category is required');
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/reports`;
+    const payload: Record<string, Object> = {
+      'type': 'post',
+      'objectId': safePostId,
+      'category': category.trim(),
+      'note': note.trim().substring(0, 200)
+    };
+    const resp: BbsJsonPostResponse = await this.httpClient.postJson(url, JSON.stringify(payload));
+    try {
+      const parsed: Record<string, Object | undefined> = JSON.parse(resp.bodyText) as Record<string, Object | undefined>;
+      return parsed['repeated'] === true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  /**
+   * Reprints a post to another board via verified `POST /api/posts/<id>/reprint`.
+   * ZERO automatic retries on POST.
+   */
+  async reprintPost(postId: string, targetBoard: string): Promise<string> {
+    const safePostId: string = postId.trim();
+    const safeBoard: string = targetBoard.trim();
+    if (!/^\d+$/.test(safePostId)) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Invalid post ID');
+    }
+    if (safeBoard.length === 0) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Target board cannot be empty');
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/posts/${encodeURIComponent(safePostId)}/reprint`;
+    const payload: Record<string, Object> = {
+      'board': safeBoard,
+      'submissionKey': ComposeFormatUtil.generateSubmissionKey()
+    };
+    const resp: BbsJsonPostResponse = await this.httpClient.postJson(url, JSON.stringify(payload));
+    return this.extractLocationFromResponse(resp.bodyText);
+  }
+
+  /**
+   * Lists personal corpus directories via verified `GET /api/corpus/nodes`.
+   * Throws `AppError(UNKNOWN, 'NO_CORPUS')` if the user has not yet created a personal corpus.
+   */
+  async getCorpusDirectories(): Promise<CorpusDirectory[]> {
+    const url: string = `${PKU_BBS_ORIGIN}/api/corpus/nodes`;
+    let bodyText: string = '';
+    try {
+      bodyText = await this.httpClient.getJson(url);
+    } catch (err) {
+      if (err instanceof AppError && err.message.toLowerCase().includes('no_corpus')) {
+        throw new AppError(AppErrorCode.UNKNOWN, 'NO_CORPUS');
+      }
+      throw err as Error;
+    }
+    const out: CorpusDirectory[] = [];
+    try {
+      const parsed: Record<string, Object | undefined> = JSON.parse(bodyText) as Record<string, Object | undefined>;
+      const dirs: Object | undefined = parsed['directories'];
+      if (Array.isArray(dirs)) {
+        for (let i = 0; i < dirs.length; i++) {
+          const d: Record<string, Object | undefined> = dirs[i] as Record<string, Object | undefined>;
+          const idRaw: Object | undefined = d['id'];
+          const id: string = typeof idRaw === 'string'
+            ? idRaw
+            : (typeof idRaw === 'number' ? `${idRaw}` : '');
+          const pathStr: string = typeof d['path'] === 'string' ? (d['path'] as string).trim() : id;
+          if (id.length > 0) {
+            out.push({ id: id, path: pathStr });
+          }
+        }
+      }
+    } catch (_err) {
+      SafeLogger.warn('Failed to parse corpus directories JSON');
+    }
+    return out;
+  }
+
+  /**
+   * Adds a post to the user's personal corpus via verified `POST /api/corpus/nodes`.
+   * ZERO automatic retries on POST.
+   */
+  async addPostToCorpus(postId: string, title: string, parentId: string): Promise<void> {
+    const safePostId: string = postId.trim();
+    if (!/^\d+$/.test(safePostId)) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Invalid post ID');
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/corpus/nodes`;
+    const numericParent: number = /^\d+$/.test(parentId.trim()) ? parseInt(parentId.trim(), 10) : 0;
+    const payload: Record<string, Object> = {
+      'kind': 'text',
+      'title': title.trim(),
+      'parentId': numericParent > 0 ? numericParent : parentId.trim(),
+      'sourcePostId': safePostId,
+      'submissionKey': ComposeFormatUtil.generateSubmissionKey()
+    };
+    await this.httpClient.postJson(url, JSON.stringify(payload));
+  }
+
   private async fetchHomeNetwork(key: string): Promise<HomeFeedData> {
     const resp: BbsHtmlResponse = await this.httpClient.getHtml(PKU_BBS_HOME_URL);
+    this.syncCsrfFromHtml(resp.html);
     const data: HomeFeedData = HomeFeedParser.parse(resp.html);
     const now: number = Date.now();
     this.homeCache.set(key, data, now);
+    this.mergeIntoAllBoardsIndex(data.hotBoards);
     this.saveToDiskAsync(key, 'home', data, now);
     SafeLogger.info(`[DATA] Home parsed: topTen=${data.topTen.length} hotBoards=${data.hotBoards.length}`);
     return data;
@@ -235,11 +604,222 @@ export class PkuBbsRepository implements BbsRepository {
     const data: BoardDirectoryData = BoardDirectoryParser.parse(resp.html, trimmed);
     const now: number = Date.now();
     this.boardsCache.set(key, data, now);
+    this.mergeIntoAllBoardsIndex(data.boards);
     this.saveToDiskAsync(key, 'boards', data, now);
     SafeLogger.info(
       `[DATA] Boards parsed: section=${trimmed || 'all'} zones=${data.zones.length} boards=${data.boards.length}`
     );
     return data;
+  }
+
+  async getCachedAllBoardsIndex(): Promise<BoardInfo[]> {
+    if (this.allBoardsIndexMap.size > 0 && this.boardIndexSavedAt > 0) {
+      return this.currentIndexedBoards();
+    }
+    const disk: CachedDataResult<BoardInfo[]> | null =
+      await this.readFromDisk<BoardInfo[]>(this.boardIndexKey(), TTL_BOARD_INDEX_MS);
+    if (disk !== null && disk.data.length > 0) {
+      this.mergeIntoAllBoardsIndex(disk.data);
+      this.boardIndexSavedAt = disk.savedAt;
+    }
+    return this.currentIndexedBoards();
+  }
+
+  async ensureAllBoardsIndex(
+    onProgress?: (loaded: number, total: number, boards: BoardInfo[]) => void
+  ): Promise<BoardInfo[]> {
+    const existing: BoardInfo[] = await this.getCachedAllBoardsIndex();
+    const isFresh: boolean = this.boardIndexSavedAt > 0 && (Date.now() - this.boardIndexSavedAt) < TTL_BOARD_INDEX_MS;
+    if (isFresh && existing.length >= 100) {
+      return existing;
+    }
+    if (this.inFlightBoardIndex !== null) {
+      return this.inFlightBoardIndex;
+    }
+    const task: Promise<BoardInfo[]> = this.buildFullBoardIndex(onProgress);
+    this.inFlightBoardIndex = task;
+    try {
+      return await task;
+    } finally {
+      this.inFlightBoardIndex = null;
+    }
+  }
+
+  private async buildFullBoardIndex(
+    onProgress?: (loaded: number, total: number, boards: BoardInfo[]) => void
+  ): Promise<BoardInfo[]> {
+    const rootDir: BoardDirectoryData = await this.getBoardDirectory('', false);
+    this.mergeIntoAllBoardsIndex(rootDir.boards);
+    const totalZones: number = Math.min(rootDir.zones.length, MAX_INDEX_ZONES);
+    if (onProgress !== undefined) {
+      onProgress(0, totalZones, this.currentIndexedBoards());
+    }
+    for (let i = 0; i < totalZones; i++) {
+      const zSection: string = rootDir.zones[i].sectionParam;
+      if (zSection.length === 0) {
+        continue;
+      }
+      try {
+        const zDir: BoardDirectoryData = await this.getBoardDirectory(zSection, false);
+        this.mergeIntoAllBoardsIndex(zDir.boards);
+      } catch (err) {
+        SafeLogger.warn(`[DATA] Index zone ${zSection} warning: ${String(err)}`);
+      }
+      if (onProgress !== undefined) {
+        onProgress(i + 1, totalZones, this.currentIndexedBoards());
+      }
+    }
+    const finalBoards: BoardInfo[] = this.currentIndexedBoards();
+    if (finalBoards.length > 0) {
+      const now: number = Date.now();
+      this.boardIndexSavedAt = now;
+      this.saveToDiskAsync(this.boardIndexKey(), 'boards_index', finalBoards, now);
+    }
+    SafeLogger.info(`[DATA] Full board index ready: zones=${totalZones} totalBoards=${finalBoards.length}`);
+    return finalBoards;
+  }
+
+  parseProfileFromHtml(html: string): UserProfileSummary | null {
+    this.syncCsrfFromHtml(html);
+    const profile: UserProfileSummary | null = UserProfileParser.parse(html);
+    if (profile !== null) {
+      const now: number = Date.now();
+      this.profileCache.set(this.profileKey(), profile, now);
+      this.saveToDiskAsync(this.profileKey(), 'profile', profile, now);
+    }
+    return profile;
+  }
+
+  async getCachedUserProfile(): Promise<CachedDataResult<UserProfileSummary> | null> {
+    const key: string = this.profileKey();
+    const l1: CacheEntry<UserProfileSummary> | null = this.profileCache.get(key);
+    if (l1 !== null) {
+      return {
+        data: l1.value,
+        savedAt: l1.savedAt,
+        isFresh: (Date.now() - l1.savedAt) < TTL_PROFILE_MS,
+        source: 'l1'
+      };
+    }
+    const l2: CachedDataResult<UserProfileSummary> | null =
+      await this.readFromDisk<UserProfileSummary>(key, TTL_PROFILE_MS);
+    if (l2 !== null) {
+      this.profileCache.set(key, l2.data, l2.savedAt);
+    }
+    return l2;
+  }
+
+  async getUserProfile(forceRefresh: boolean = false): Promise<UserProfileSummary | null> {
+    if (!forceRefresh) {
+      const cached: CachedDataResult<UserProfileSummary> | null = await this.getCachedUserProfile();
+      if (cached !== null && cached.isFresh) {
+        return cached.data;
+      }
+    }
+    if (this.inFlightProfile !== null) {
+      return this.inFlightProfile;
+    }
+    const task: Promise<UserProfileSummary | null> = (async (): Promise<UserProfileSummary | null> => {
+      const resp: BbsHtmlResponse = await this.httpClient.getHtml(`${PKU_BBS_ORIGIN}/profile`);
+      return this.parseProfileFromHtml(resp.html);
+    })();
+    this.inFlightProfile = task;
+    try {
+      return await task;
+    } finally {
+      this.inFlightProfile = null;
+    }
+  }
+
+  async getCachedServerFavorites(): Promise<CachedDataResult<ServerFavoriteBoard[]> | null> {
+    const key: string = this.serverFavsKey();
+    const l1: CacheEntry<ServerFavoriteBoard[]> | null = this.serverFavsCache.get(key);
+    if (l1 !== null) {
+      return {
+        data: l1.value,
+        savedAt: l1.savedAt,
+        isFresh: (Date.now() - l1.savedAt) < TTL_SERVER_FAVS_MS,
+        source: 'l1'
+      };
+    }
+    const l2: CachedDataResult<ServerFavoriteBoard[]> | null =
+      await this.readFromDisk<ServerFavoriteBoard[]>(key, TTL_SERVER_FAVS_MS);
+    if (l2 !== null) {
+      this.serverFavsCache.set(key, l2.data, l2.savedAt);
+    }
+    return l2;
+  }
+
+  async getServerFavorites(forceRefresh: boolean = false): Promise<ServerFavoriteBoard[]> {
+    const key: string = this.serverFavsKey();
+    if (!forceRefresh) {
+      const cached: CachedDataResult<ServerFavoriteBoard[]> | null = await this.getCachedServerFavorites();
+      if (cached !== null && cached.isFresh) {
+        return cached.data;
+      }
+    }
+    if (this.inFlightServerFavs !== null) {
+      return this.inFlightServerFavs;
+    }
+    const task: Promise<ServerFavoriteBoard[]> = (async (): Promise<ServerFavoriteBoard[]> => {
+      const resp: BbsHtmlResponse = await this.httpClient.getHtml(`${PKU_BBS_ORIGIN}/favorites`);
+      this.syncCsrfFromHtml(resp.html);
+      const parsed: ServerFavoriteBoard[] = ServerFavoritesParser.parse(resp.html);
+      const now: number = Date.now();
+      this.serverFavsCache.set(key, parsed, now);
+      this.saveToDiskAsync(key, 'server_favorites', parsed, now);
+      const toIndex: BoardInfo[] = [];
+      for (let i = 0; i < parsed.length; i++) {
+        toIndex.push({
+          id: parsed[i].slug,
+          slug: parsed[i].slug,
+          name: parsed[i].name,
+          zoneId: '',
+          zoneName: '',
+          description: parsed[i].description
+        });
+      }
+      this.mergeIntoAllBoardsIndex(toIndex);
+      return parsed;
+    })();
+    this.inFlightServerFavs = task;
+    try {
+      return await task;
+    } finally {
+      this.inFlightServerFavs = null;
+    }
+  }
+
+  async getNotificationsPage(
+    filter: string = '',
+    page: number = 1,
+    forceRefresh: boolean = false
+  ): Promise<NotificationsPage> {
+    const safeFilter: string = filter.trim();
+    const safePage: number = page > 0 ? Math.floor(page) : 1;
+    const key: string = this.notificationsKey(safeFilter, safePage);
+    if (!forceRefresh) {
+      const l1: CacheEntry<NotificationsPage> | null = this.notificationsCache.get(key);
+      if (l1 !== null && (Date.now() - l1.savedAt) < TTL_NOTIFICATIONS_MS) {
+        return l1.value;
+      }
+    }
+    const queryParts: string[] = [];
+    if (safeFilter.length > 0) {
+      queryParts.push(`filter=${encodeURIComponent(safeFilter)}`);
+    }
+    if (safePage > 1) {
+      queryParts.push(`page=${safePage}`);
+    }
+    const url: string = queryParts.length > 0
+      ? `${PKU_BBS_ORIGIN}/notifications?${queryParts.join('&')}`
+      : `${PKU_BBS_ORIGIN}/notifications`;
+    const resp: BbsHtmlResponse = await this.httpClient.getHtml(url);
+    const parsed: NotificationsPage = NotificationsParser.parse(resp.html, safeFilter, safePage);
+    const now: number = Date.now();
+    this.notificationsCache.set(key, parsed, now);
+    this.saveToDiskAsync(key, 'notifications', parsed, now);
+    return parsed;
   }
 
   async getBoards(): Promise<BoardInfo[]> {
@@ -310,6 +890,7 @@ export class PkuBbsRepository implements BbsRepository {
     const baseUrl: string = `${PKU_BBS_ORIGIN}/boards/${encodeURIComponent(safeSlug)}`;
     const url: string = safePage > 1 ? `${baseUrl}?page=${safePage}` : baseUrl;
     const resp: BbsHtmlResponse = await this.httpClient.getHtml(url);
+    this.syncCsrfFromHtml(resp.html);
     const parsed: BoardThreadListPage = BoardThreadListParser.parse(resp.html, safeSlug, safePage);
     const now: number = Date.now();
     this.boardThreadsCache.set(key, parsed, now);
@@ -407,6 +988,7 @@ export class PkuBbsRepository implements BbsRepository {
       }
     }
     const resp: BbsHtmlResponse = await this.httpClient.getHtml(url);
+    this.syncCsrfFromHtml(resp.html);
     const parsed: ThreadDetailPage = ThreadDetailParser.parse(resp.html, relPath, safePage);
     const now: number = Date.now();
     this.threadDetailCache.set(key, parsed, now);
@@ -427,6 +1009,11 @@ export class PkuBbsRepository implements BbsRepository {
     this.boardsCache.clear();
     this.boardThreadsCache.clear();
     this.threadDetailCache.clear();
+    this.profileCache.clear();
+    this.serverFavsCache.clear();
+    this.notificationsCache.clear();
+    this.allBoardsIndexMap.clear();
+    this.boardIndexSavedAt = 0;
     this.httpClient.clearCaches();
     if (this.diskCache !== null) {
       await this.diskCache.clearAll();

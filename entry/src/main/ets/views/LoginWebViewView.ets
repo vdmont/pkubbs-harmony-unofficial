@@ -7,9 +7,10 @@ import {
   FontScaleLevel,
   SafeLogger,
   SessionStatus,
+  UserProfileSummary,
   sanitizeUrlForLog
 } from '@pkubbs/common_core';
-import { HostAllowlist, PKU_BBS_HOME_URL, PKU_BBS_ORIGIN } from '@pkubbs/common_network';
+import { HostAllowlist, PKU_BBS_HOME_URL, PKU_BBS_ORIGIN, VerifySessionOutcome } from '@pkubbs/common_network';
 import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
 import { AppServices } from '../services/AppServices';
 
@@ -23,6 +24,8 @@ export struct LoginWebViewView {
   @State tipResource: ResourceStr = $r('app.string.login_no_cookie_yet');
   private webController: webview.WebviewController = new webview.WebviewController();
   private autoEntered: boolean = false;
+  @Prop isReAuthModal: boolean = false;
+  onCancelReAuth: () => void = () => {};
   onEnterShell: () => void = () => {};
 
   aboutToAppear(): void {
@@ -44,14 +47,22 @@ export struct LoginWebViewView {
         this.tipResource = $r('app.string.login_no_cookie_yet');
         return;
       }
-      const authed: boolean = await AppServices.bbsHttpClient.verifyAuthenticatedHome();
-      const updated: SessionStatus = AppServices.cookieManager.getStatus();
-      AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, updated.state);
-      if (authed) {
+      const outcome: VerifySessionOutcome = await AppServices.bbsHttpClient.verifyAuthenticatedHome();
+      if (outcome === 'authenticated') {
+        AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, AuthState.AUTHENTICATED);
+        await AppServices.preferencesStore.setHadVerifiedSession(true);
+        const homeHtml: string = AppServices.bbsHttpClient.peekPrefetchedHomeHtml();
+        if (homeHtml.length > 0) {
+          const profile: UserProfileSummary | null = AppServices.bbsRepository.parseProfileFromHtml(homeHtml);
+          if (profile !== null) {
+            AppServices.setUserProfile(profile);
+          }
+        }
         await AppServices.cookieManager.flushToDisk();
         this.autoEntered = true;
         this.onEnterShell();
       } else {
+        AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, AuthState.UNAUTHENTICATED);
         this.tipResource = $r('app.string.login_need_iaaa_tip');
       }
     } finally {
@@ -64,6 +75,8 @@ export struct LoginWebViewView {
       return;
     }
     await AppServices.cookieManager.clearAllCookies();
+    await AppServices.preferencesStore.setHadVerifiedSession(false);
+    AppServices.setUserProfile(null);
     AppServices.clearNavTrail();
     AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, AuthState.UNAUTHENTICATED);
     this.cookieCount = 0;
@@ -89,6 +102,21 @@ export struct LoginWebViewView {
       // Native HarmonyOS header bar
       Column({ space: 6 }) {
         Row({ space: DesignTokens.SPACE_SM }) {
+          if (this.isReAuthModal) {
+            Button({ type: ButtonType.Circle }) {
+              SymbolGlyph($r('sys.symbol.xmark'))
+                .fontSize(18)
+                .fontColor([$r('sys.color.icon_primary')])
+            }
+            .width(40)
+            .height(40)
+            .backgroundColor($r('sys.color.comp_background_tertiary'))
+            .accessibilityText($r('app.string.login_close_reauth'))
+            .onClick(() => {
+              this.onCancelReAuth();
+            })
+          }
+
           Text($r('app.string.login_title'))
             .fontSize(DesignTokens.scaledFont(19, this.fontScale))
             .fontWeight(FontWeight.Bold)
@@ -204,6 +232,7 @@ export struct LoginWebViewView {
               this.autoEntered = true;
               AppServices.cookieManager.markAuthenticated();
               AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, AuthState.AUTHENTICATED);
+              AppServices.preferencesStore.setHadVerifiedSession(true);
               AppServices.cookieManager.flushToDisk();
               this.onEnterShell();
             }

@@ -4,6 +4,22 @@ export const ROUTE_THREAD_PREVIEW: string = 'ThreadPreview';
 export const ROUTE_SEARCH: string = 'Search';
 export const ROUTE_WEB_FALLBACK: string = 'WebFallback';
 export const ROUTE_DIAGNOSTICS: string = 'Diagnostics';
+export const ROUTE_NOTIFICATIONS: string = 'Notifications';
+export const ROUTE_COMPOSE: string = 'Compose';
+
+export interface ComposeRouteParam {
+  mode: 'new_topic' | 'reply';
+  boardSlug: string;
+  boardName: string;
+  boardAnonymous: boolean;
+  topicId: string;
+  threadDetailPath: string;
+  originalTitle: string;
+  parentPostId: string;
+  parentFloorNumber: number;
+  parentAuthor: string;
+  parentSnippet: string;
+}
 
 export interface BoardRouteParam {
   slug: string;

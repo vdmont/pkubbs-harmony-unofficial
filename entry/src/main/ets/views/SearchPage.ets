@@ -1,8 +1,13 @@
 import { webview } from '@kit.ArkWeb';
 import {
+  APP_STORAGE_BOARD_LOCALE_VERSION,
+  APP_STORAGE_BREAKPOINT,
+  APP_STORAGE_EFFECTIVE_LANG,
   APP_STORAGE_FONT_SCALE,
   BoardDirectoryData,
   BoardInfo,
+  BreakpointHelper,
+  BreakpointType,
   FavoriteThreadRecord,
   FontScaleLevel,
   SafeLogger,
@@ -27,9 +32,13 @@ interface LocalThreadSearchItem {
 @Component
 export struct SearchPage {
   @StorageProp(APP_STORAGE_FONT_SCALE) fontScale: FontScaleLevel = FontScaleLevel.DEFAULT;
+  @StorageProp(APP_STORAGE_BREAKPOINT) currentBreakpoint: BreakpointType = BreakpointType.SM;
+  @StorageProp(APP_STORAGE_EFFECTIVE_LANG) effectiveLang: string = 'zh';
+  @StorageProp(APP_STORAGE_BOARD_LOCALE_VERSION) boardLocaleVersion: number = 0;
   @State activeTab: number = 0;
   @State queryText: string = '';
   @State allBoards: BoardInfo[] = [];
+  @State isIndexingAll: boolean = false;
   @State localThreads: LocalThreadSearchItem[] = [];
   @State isLoadingBoards: boolean = false;
   @State blockedNotice: string = '';
@@ -43,15 +52,20 @@ export struct SearchPage {
   }
 
   private async loadLocalSources(): Promise<void> {
-    // 1. Load boards from cache (fallback to single network call only if cache empty)
+    // 1. Load boards from full index cache first (fallback to directory cache / single network call)
     this.isLoadingBoards = true;
     try {
-      const cachedBoards = await AppServices.bbsRepository.getCachedBoardDirectory('');
-      if (cachedBoards !== null && cachedBoards.data.boards.length > 0) {
-        this.allBoards = cachedBoards.data.boards;
+      const indexed: BoardInfo[] = await AppServices.bbsRepository.getCachedAllBoardsIndex();
+      if (indexed.length > 0) {
+        this.allBoards = indexed;
       } else {
-        const fetched: BoardDirectoryData = await AppServices.bbsRepository.getBoardDirectory('', false);
-        this.allBoards = fetched.boards;
+        const cachedBoards = await AppServices.bbsRepository.getCachedBoardDirectory('');
+        if (cachedBoards !== null && cachedBoards.data.boards.length > 0) {
+          this.allBoards = cachedBoards.data.boards;
+        } else {
+          const fetched: BoardDirectoryData = await AppServices.bbsRepository.getBoardDirectory('', false);
+          this.allBoards = fetched.boards;
+        }
       }
     } catch (err) {
       SafeLogger.warn(`SearchPage boards load warning: ${String(err)}`);
@@ -106,6 +120,25 @@ export struct SearchPage {
     this.localThreads = items;
   }
 
+  private async triggerAllBoardsIndex(): Promise<void> {
+    if (this.isIndexingAll) {
+      return;
+    }
+    this.isIndexingAll = true;
+    try {
+      const full: BoardInfo[] = await AppServices.bbsRepository.ensureAllBoardsIndex(
+        (_loaded: number, _total: number, boards: BoardInfo[]) => {
+          this.allBoards = boards;
+        }
+      );
+      this.allBoards = full;
+    } catch (err) {
+      SafeLogger.warn(`SearchPage full index warning: ${String(err)}`);
+    } finally {
+      this.isIndexingAll = false;
+    }
+  }
+
   private matchedBoards(): BoardInfo[] {
     const q: string = this.queryText.trim().toLowerCase();
     if (q.length === 0) {
@@ -114,8 +147,10 @@ export struct SearchPage {
     const out: BoardInfo[] = [];
     for (let i = 0; i < this.allBoards.length; i++) {
       const b: BoardInfo = this.allBoards[i];
+      const locBoard: string = AppServices.boardLocaleService.localizeBoard(b.slug, b.name, this.effectiveLang).toLowerCase();
+      const locZone: string = AppServices.boardLocaleService.localizeZone(b.zoneName, this.effectiveLang).toLowerCase();
       if (b.name.toLowerCase().includes(q) || b.slug.toLowerCase().includes(q) ||
-        b.zoneName.toLowerCase().includes(q)) {
+        b.zoneName.toLowerCase().includes(q) || locBoard.includes(q) || locZone.includes(q)) {
         out.push(b);
       }
     }
@@ -226,7 +261,11 @@ export struct SearchPage {
           .width(40)
           .height(40)
           .backgroundColor($r('sys.color.comp_background_tertiary'))
+          .hoverEffect(HoverEffect.Highlight)
           .accessibilityText($r('app.string.action_back'))
+          .keyboardShortcut(FunctionKey.ESC, [], () => {
+            this.onBack();
+          })
           .onClick(() => {
             this.onBack();
           })
@@ -242,6 +281,10 @@ export struct SearchPage {
               .backgroundColor(Color.Transparent)
               .onChange((val: string) => {
                 this.queryText = val;
+                if (val.trim().length > 0 && this.activeTab === 0 &&
+                  this.allBoards.length < 100 && !this.isIndexingAll) {
+                  this.triggerAllBoardsIndex();
+                }
               })
             if (this.queryText.length > 0) {
               Button({ type: ButtonType.Circle }) {
@@ -337,15 +380,17 @@ export struct SearchPage {
                     Column() {
                       Row({ space: DesignTokens.CARD_GAP }) {
                         Column({ space: 2 }) {
-                          Text(board.name.length > 0 ? board.name : board.slug)
+                          Text(AppServices.boardLocaleService.localizeBoard(board.slug, board.name, this.effectiveLang))
                             .fontSize(DesignTokens.scaledFont(15, this.fontScale))
                             .fontWeight(FontWeight.Medium)
                             .fontColor($r('sys.color.font_primary'))
                             .width('100%')
-                          Text(board.slug)
-                            .fontSize(12)
-                            .fontColor($r('sys.color.font_tertiary'))
-                            .width('100%')
+                          if (!AppServices.boardLocaleService.localizeBoard(board.slug, board.name, this.effectiveLang).trim().toLowerCase().includes(board.slug.trim().toLowerCase())) {
+                            Text(board.slug)
+                              .fontSize(12)
+                              .fontColor($r('sys.color.font_tertiary'))
+                              .width('100%')
+                          }
                         }
                         .layoutWeight(1)
                         .alignItems(HorizontalAlign.Start)
@@ -369,7 +414,7 @@ export struct SearchPage {
                       }
                     }
                     .width('100%')
-                  }, (board: BoardInfo) => board.slug)
+                  }, (board: BoardInfo) => `${board.slug}_${this.effectiveLang}_${this.boardLocaleVersion}`)
                 }
               }
               .width('100%')
@@ -446,12 +491,13 @@ export struct SearchPage {
             }
           }
           .width('100%')
-          .constraintSize({ maxWidth: DesignTokens.MAX_READ_WIDTH_VP })
+          .constraintSize({ maxWidth: BreakpointHelper.maxReadWidthVp(this.currentBreakpoint) })
           .padding(DesignTokens.SPACE_MD)
         }
         .layoutWeight(1)
         .width('100%')
-        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+        .scrollBar(BreakpointHelper.isSplitCapable(this.currentBreakpoint) ? BarState.Auto : BarState.Off)
       }
     }
     .width('100%')

@@ -18,6 +18,7 @@ hvigorw.log
 *.p7b
 *.csr
 signing/
+.sign/
 
 # Sensitive spike captures & cookies (NEVER commit)
 *.cookie

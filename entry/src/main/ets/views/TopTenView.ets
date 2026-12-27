@@ -1,14 +1,22 @@
 import {
   APP_STORAGE_AUTH_STATE,
+  APP_STORAGE_BOARD_LOCALE_VERSION,
+  APP_STORAGE_BREAKPOINT,
+  APP_STORAGE_EFFECTIVE_LANG,
   APP_STORAGE_FONT_SCALE,
+  APP_STORAGE_NAV_DEPTH,
+  APP_STORAGE_UNREAD_COUNT,
   AppError,
   AppErrorCode,
   AuthState,
   BoardInfo,
+  BreakpointHelper,
+  BreakpointType,
   FontScaleLevel,
   HomeFeedData,
   SafeLogger,
-  ThreadSummary
+  ThreadSummary,
+  UserProfileSummary
 } from '@pkubbs/common_core';
 import { DesignTokens } from '@pkubbs/common_ui';
 import { CachedDataResult } from '@pkubbs/bbs_datasource';
@@ -19,7 +27,12 @@ const REFRESH_COOLDOWN_MS: number = 3000;
 @Component
 export struct TopTenView {
   @StorageProp(APP_STORAGE_FONT_SCALE) fontScale: FontScaleLevel = FontScaleLevel.DEFAULT;
+  @StorageProp(APP_STORAGE_BREAKPOINT) currentBreakpoint: BreakpointType = BreakpointType.SM;
+  @StorageProp(APP_STORAGE_NAV_DEPTH) navDepth: number = 0;
   @StorageProp(APP_STORAGE_AUTH_STATE) authState: AuthState = AuthState.UNAUTHENTICATED;
+  @StorageProp(APP_STORAGE_UNREAD_COUNT) unreadCount: number = 0;
+  @StorageProp(APP_STORAGE_EFFECTIVE_LANG) effectiveLang: string = 'zh';
+  @StorageProp(APP_STORAGE_BOARD_LOCALE_VERSION) boardLocaleVersion: number = 0;
   @State topTen: ThreadSummary[] = [];
   @State hotBoards: BoardInfo[] = [];
   @State isLoading: boolean = false;
@@ -30,6 +43,7 @@ export struct TopTenView {
   onOpenThread: (thread: ThreadSummary) => void = () => {};
   onOpenBoard: (board: BoardInfo) => void = () => {};
   onOpenSearch: () => void = () => {};
+  onOpenNotifications: () => void = () => {};
   onRequireLogin: () => void = () => {};
 
   aboutToAppear(): void {
@@ -63,6 +77,14 @@ export struct TopTenView {
       const feed: HomeFeedData = await AppServices.bbsRepository.getHomeFeed(forceRefresh);
       this.topTen = feed.topTen;
       this.hotBoards = feed.hotBoards;
+      // Keep unread count / profile fresh opportunistically without extra requests on startup
+      if (AppServices.currentUserProfile === null) {
+        const cachedProf = await AppServices.bbsRepository.getCachedUserProfile();
+        if (cachedProf !== null) {
+          const p: UserProfileSummary = cachedProf.data;
+          AppServices.setUserProfile(p);
+        }
+      }
     } catch (err) {
       if (err instanceof AppError && err.code === AppErrorCode.SESSION_EXPIRED) {
         this.sessionExpired = true;
@@ -125,7 +147,7 @@ export struct TopTenView {
 
           Row({ space: DesignTokens.SPACE_SM }) {
             if (item.boardName.length > 0 || item.boardId.length > 0) {
-              Text(item.boardName.length > 0 ? item.boardName : item.boardId)
+              Text(AppServices.boardLocaleService.localizeBoard(item.boardId, item.boardName, this.effectiveLang))
                 .fontSize(11)
                 .fontColor($r('sys.color.brand'))
                 .padding({ left: 8, right: 8, top: 2, bottom: 2 })
@@ -200,6 +222,31 @@ export struct TopTenView {
             .layoutWeight(1)
 
           Button({ type: ButtonType.Circle }) {
+            Stack({ alignContent: Alignment.TopEnd }) {
+              SymbolGlyph($r('sys.symbol.message'))
+                .fontSize(16)
+                .fontColor([$r('sys.color.icon_primary')])
+              if (this.unreadCount > 0) {
+                Text(this.unreadCount > 99 ? '99+' : `${this.unreadCount}`)
+                  .fontSize(9)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor($r('sys.color.font_on_primary'))
+                  .padding({ left: 4, right: 4, top: 1, bottom: 1 })
+                  .backgroundColor($r('sys.color.alert'))
+                  .borderRadius(8)
+                  .offset({ x: 8, y: -6 })
+              }
+            }
+          }
+          .width(34)
+          .height(34)
+          .backgroundColor($r('sys.color.comp_background_list_card'))
+          .accessibilityText($r('app.string.notif_title'))
+          .onClick(() => {
+            this.onOpenNotifications();
+          })
+
+          Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.magnifyingglass'))
               .fontSize(16)
               .fontColor([$r('sys.color.icon_primary')])
@@ -226,7 +273,18 @@ export struct TopTenView {
           }
           .height(34)
           .backgroundColor($r('sys.color.comp_background_list_card'))
+          .hoverEffect(HoverEffect.Highlight)
           .accessibilityText($r('app.string.action_refresh'))
+          .keyboardShortcut('r', [ModifierKey.CTRL], () => {
+            if (this.navDepth === 0) {
+              this.loadHomeFeed(false, true);
+            }
+          })
+          .keyboardShortcut(FunctionKey.F5, [], () => {
+            if (this.navDepth === 0) {
+              this.loadHomeFeed(false, true);
+            }
+          })
           .onClick(() => {
             this.loadHomeFeed(false, true);
           })
@@ -309,7 +367,7 @@ export struct TopTenView {
           } else {
             ForEach(this.topTen, (item: ThreadSummary, index: number) => {
               this.ThreadRow(item, index)
-            }, (item: ThreadSummary) => `${item.detailPath}_${item.rank ?? 0}`)
+            }, (item: ThreadSummary) => `${item.detailPath}_${item.rank ?? 0}_${this.effectiveLang}_${this.boardLocaleVersion}`)
           }
         }
         .width('100%')
@@ -334,17 +392,18 @@ export struct TopTenView {
           Column() {
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(this.hotBoards, (board: BoardInfo) => {
-                Text(board.name.length > 0 ? board.name : board.slug)
+                Text(AppServices.boardLocaleService.localizeBoard(board.slug, board.name, this.effectiveLang))
                   .fontSize(DesignTokens.scaledFont(13, this.fontScale))
                   .fontColor($r('sys.color.font_primary'))
                   .padding({ left: 12, right: 12, top: 7, bottom: 7 })
                   .margin({ right: 8, bottom: 8 })
                   .backgroundColor($r('sys.color.comp_background_tertiary'))
                   .borderRadius(DesignTokens.RADIUS_CAPSULE)
+                  .hoverEffect(HoverEffect.Highlight)
                   .onClick(() => {
                     this.onOpenBoard(board);
                   })
-              }, (board: BoardInfo) => board.slug)
+              }, (board: BoardInfo) => `${board.slug}_${this.effectiveLang}_${this.boardLocaleVersion}`)
             }
             .width('100%')
           }
@@ -361,11 +420,16 @@ export struct TopTenView {
       }
       .width('100%')
       .constraintSize({ maxWidth: DesignTokens.MAX_READ_WIDTH_VP })
-      .padding({ left: DesignTokens.SPACE_MD, right: DesignTokens.SPACE_MD, bottom: DesignTokens.SPACE_LG })
+      .padding({
+        left: DesignTokens.SPACE_MD,
+        right: DesignTokens.SPACE_MD,
+        bottom: BreakpointHelper.isSplitCapable(this.currentBreakpoint) ? 24 : 96
+      })
     }
     .width('100%')
     .height('100%')
-    .scrollBar(BarState.Off)
+    .align(Alignment.Top)
+    .scrollBar(BreakpointHelper.isSplitCapable(this.currentBreakpoint) ? BarState.Auto : BarState.Off)
     .backgroundColor($r('sys.color.background_secondary'))
   }
 }

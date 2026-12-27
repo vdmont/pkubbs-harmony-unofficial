@@ -76,6 +76,8 @@ export class BoardThreadListParser {
       const desc: string = HtmlEntityUtil.decodeHtmlEntities(boardNode.get('description')?.asString() ?? '');
       const online: number = boardNode.get('online')?.asNumber(-1) ?? -1;
       const articles: number = boardNode.get('articleCount')?.asNumber(-1) ?? -1;
+      const readOnly: boolean = boardNode.get('readOnly')?.asBoolean(false) ?? false;
+      const anonymous: boolean = boardNode.get('anonymous')?.asBoolean(false) ?? false;
       return {
         id: firstNonEmpty(boardNode.get('id')?.asString() ?? '', slug),
         slug: slug,
@@ -84,7 +86,9 @@ export class BoardThreadListParser {
         zoneName: boardNode.get('section')?.asString() ?? '',
         description: desc,
         onlineCount: online >= 0 ? online : undefined,
-        articleCount: articles >= 0 ? articles : undefined
+        articleCount: articles >= 0 ? articles : undefined,
+        readOnly: readOnly,
+        anonymous: anonymous
       };
     }
     return {

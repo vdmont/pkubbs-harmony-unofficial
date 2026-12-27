@@ -1,0 +1,1392 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "비공식 PKU BBS HarmonyOS 메인 모듈"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "PKUBBS 리더 (비공식) 메인 진입점"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "PKUBBS 리더 (비공식)"
+    },
+    {
+      "name": "unofficial_badge",
+      "value": "비공식 서드파티 클라이언트"
+    },
+    {
+      "name": "unofficial_banner_short",
+      "value": "비공식 클라이언트 · 베이징대 및 미명 BBS와 무관"
+    },
+    {
+      "name": "disclaimer_title",
+      "value": "비공식 클라이언트 안내"
+    },
+    {
+      "name": "disclaimer_body_affiliation",
+      "value": "본 앱은 독립 오픈소스 서드파티 HarmonyOS 클라이언트로, 베이징대학교 및 미명 BBS 공식과 어떠한 제휴나 승인 관계도 없습니다."
+    },
+    {
+      "name": "disclaimer_body_privacy",
+      "value": "로그인은 내장 WebView를 통해 공식 미명 BBS / PKU IAAA 인증 페이지를 직접 불러오며, 도메인 격리된 세션 쿠키만 관리합니다. 평문 비밀번호는 절대 수집하거나 저장하지 않습니다."
+    },
+    {
+      "name": "disclaimer_body_license",
+      "value": "MIT 라이선스로 공개된 오픈소스 앱이며, 광고나 서드파티 추적 통계가 없습니다."
+    },
+    {
+      "name": "disclaimer_accept_btn",
+      "value": "확인하고 계속하기"
+    },
+    {
+      "name": "login_title",
+      "value": "공식 웹페이지로 로그인"
+    },
+    {
+      "name": "login_hint",
+      "value": "미명 BBS는 로그인한 사용자만 열람할 수 있습니다. 아래에서 IAAA 인증을 마친 뒤 \"쿠키 동기화 및 확인\"을 눌러 주세요."
+    },
+    {
+      "name": "login_reload",
+      "value": "새로고침"
+    },
+    {
+      "name": "login_clear",
+      "value": "지우기"
+    },
+    {
+      "name": "login_sync_btn",
+      "value": "쿠키 동기화 및 확인"
+    },
+    {
+      "name": "login_enter_shell",
+      "value": "메인 화면으로 이동"
+    },
+    {
+      "name": "login_blocked_prefix",
+      "value": "허용되지 않은 도메인 차단: "
+    },
+    {
+      "name": "login_cookie_status_prefix",
+      "value": "감지된 쿠키 수: "
+    },
+    {
+      "name": "login_no_cookie_yet",
+      "value": "유효한 세션이 아직 감지되지 않았습니다. 위에서 PKU IAAA 로그인을 완료해 주세요."
+    },
+    {
+      "name": "login_verifying",
+      "value": "로그인 상태 확인 중..."
+    },
+    {
+      "name": "login_need_iaaa_tip",
+      "value": "게스트 쿠키가 감지되었지만 /home이 여전히 로그인 페이지로 이동합니다. 먼저 IAAA 로그인을 완료하세요."
+    },
+    {
+      "name": "login_current_url_prefix",
+      "value": "현재 페이지: "
+    },
+    {
+      "name": "tab_topten",
+      "value": "인기 TOP10"
+    },
+    {
+      "name": "tab_boards",
+      "value": "게시판"
+    },
+    {
+      "name": "tab_favorites",
+      "value": "즐겨찾기"
+    },
+    {
+      "name": "tab_settings",
+      "value": "설정"
+    },
+    {
+      "name": "offline_banner",
+      "value": "오프라인 상태입니다. 네트워크가 복구될 때까지 캐시된 내용을 표시합니다."
+    },
+    {
+      "name": "home_placeholder_title",
+      "value": "Phase 0 검증 진행 중"
+    },
+    {
+      "name": "home_placeholder_desc",
+      "value": "검증된 데이터 어댑터만 연결하며 임의의 API를 만들지 않습니다."
+    },
+    {
+      "name": "boards_placeholder_title",
+      "value": "게시판 목록 (M0.2 대기)"
+    },
+    {
+      "name": "boards_placeholder_desc",
+      "value": "인증된 게시판 데이터 형식 확인을 기다리는 중입니다."
+    },
+    {
+      "name": "favorites_placeholder_title",
+      "value": "로컬 즐겨찾기 (M1.4 대기)"
+    },
+    {
+      "name": "favorites_placeholder_desc",
+      "value": "MVP는 서버 쓰기 없이 ArkData RDB에 로컬 즐겨찾기를 저장합니다."
+    },
+    {
+      "name": "action_back",
+      "value": "뒤로"
+    },
+    {
+      "name": "action_refresh",
+      "value": "새로고침"
+    },
+    {
+      "name": "action_retry",
+      "value": "다시 시도"
+    },
+    {
+      "name": "action_relogin",
+      "value": "다시 로그인"
+    },
+    {
+      "name": "status_loading",
+      "value": "불러오는 중..."
+    },
+    {
+      "name": "status_updating_cache",
+      "value": "백그라운드에서 업데이트 중..."
+    },
+    {
+      "name": "status_cooldown",
+      "value": "잠시 후 다시 새로고침해 주세요"
+    },
+    {
+      "name": "error_session_expired",
+      "value": "세션이 만료되었습니다. PKU IAAA로 다시 로그인해 주세요."
+    },
+    {
+      "name": "error_rate_limited",
+      "value": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
+    },
+    {
+      "name": "error_load_failed",
+      "value": "불러오지 못했습니다. 네트워크를 확인하고 다시 시도하세요."
+    },
+    {
+      "name": "topten_section_title",
+      "value": "오늘의 TOP 10"
+    },
+    {
+      "name": "topten_empty",
+      "value": "TOP 10 게시글을 아직 불러오지 못했습니다. 새로고침을 눌러 주세요."
+    },
+    {
+      "name": "topten_hot_boards_title",
+      "value": "인기 게시판"
+    },
+    {
+      "name": "topten_reply_suffix",
+      "value": " 댓글"
+    },
+    {
+      "name": "boards_search_placeholder",
+      "value": "게시판 이름 또는 영문 코드 검색"
+    },
+    {
+      "name": "boards_all_zones",
+      "value": "전체 구역"
+    },
+    {
+      "name": "boards_empty",
+      "value": "일치하는 게시판이 없습니다"
+    },
+    {
+      "name": "boards_view_zone_hint",
+      "value": "구역 보기"
+    },
+    {
+      "name": "boards_count_suffix",
+      "value": "개 게시판"
+    },
+    {
+      "name": "board_pinned_badge",
+      "value": "공지"
+    },
+    {
+      "name": "board_threads_empty",
+      "value": "게시글이 없습니다"
+    },
+    {
+      "name": "board_load_more",
+      "value": "다음 페이지 불러오기"
+    },
+    {
+      "name": "board_loading_more",
+      "value": "다음 페이지 불러오는 중..."
+    },
+    {
+      "name": "board_no_more",
+      "value": "표시할 수 있는 모든 페이지를 불러왔습니다"
+    },
+    {
+      "name": "board_meta_online",
+      "value": "접속"
+    },
+    {
+      "name": "board_meta_articles",
+      "value": "글 수"
+    },
+    {
+      "name": "board_page_prefix",
+      "value": ""
+    },
+    {
+      "name": "board_page_sep",
+      "value": " / "
+    },
+    {
+      "name": "board_page_suffix",
+      "value": " 페이지"
+    },
+    {
+      "name": "thread_preview_title",
+      "value": "게시글 미리보기"
+    },
+    {
+      "name": "thread_preview_m14_title",
+      "value": "M1.4 본문 파서 대기 중"
+    },
+    {
+      "name": "thread_preview_m14_desc",
+      "value": "익명화된 구조 진단 정보가 hilog에 기록되었습니다."
+    },
+    {
+      "name": "thread_preview_path_label",
+      "value": "경로: "
+    },
+    {
+      "name": "thread_preview_author_label",
+      "value": "작성자: "
+    },
+    {
+      "name": "thread_preview_unknown_author",
+      "value": "알 수 없음"
+    },
+    {
+      "name": "thread_preview_inspect_busy",
+      "value": "구조 진단 실행 중 (M0.2c)..."
+    },
+    {
+      "name": "thread_preview_inspect_done",
+      "value": "구조 진단이 hilog [M02]에 기록되었습니다"
+    },
+    {
+      "name": "thread_detail_title",
+      "value": "게시글"
+    },
+    {
+      "name": "thread_op_badge",
+      "value": "글쓴이"
+    },
+    {
+      "name": "thread_filter_all",
+      "value": "전체 댓글"
+    },
+    {
+      "name": "thread_filter_op",
+      "value": "글쓴이만"
+    },
+    {
+      "name": "thread_layout_flat",
+      "value": "시간순"
+    },
+    {
+      "name": "thread_layout_tree",
+      "value": "트리형"
+    },
+    {
+      "name": "thread_layout_hint_flat",
+      "value": "작성 시간순 정렬"
+    },
+    {
+      "name": "thread_layout_hint_tree_prefix",
+      "value": "트리 보기 · "
+    },
+    {
+      "name": "thread_layout_hint_tree_nested_suffix",
+      "value": "개의 중첩 답글 묶음"
+    },
+    {
+      "name": "thread_layout_hint_tree_none",
+      "value": "모두 원글에 대한 직접 답글입니다"
+    },
+    {
+      "name": "thread_reply_to_prefix",
+      "value": "답글 "
+    },
+    {
+      "name": "thread_anonymous_author",
+      "value": "익명"
+    },
+    {
+      "name": "thread_view_full_topic",
+      "value": "전체 글 보기"
+    },
+    {
+      "name": "thread_floor_suffix",
+      "value": "층"
+    },
+    {
+      "name": "thread_floor_op_main",
+      "value": "원글"
+    },
+    {
+      "name": "thread_quote_label",
+      "value": "인용"
+    },
+    {
+      "name": "thread_empty_floors",
+      "value": "표시할 댓글이 없습니다"
+    },
+    {
+      "name": "thread_no_op_floors",
+      "value": "불러온 페이지에 글쓴이 글이 없습니다"
+    },
+    {
+      "name": "thread_load_more",
+      "value": "답글 더 불러오기"
+    },
+    {
+      "name": "thread_loading_more",
+      "value": "불러오는 중..."
+    },
+    {
+      "name": "thread_no_more_floors",
+      "value": "마지막 페이지입니다"
+    },
+    {
+      "name": "thread_image_loading",
+      "value": "이미지 불러오는 중..."
+    },
+    {
+      "name": "thread_image_tap_to_load",
+      "value": "탭하여 이미지 불러오기"
+    },
+    {
+      "name": "thread_image_load_failed",
+      "value": "이미지 로드 실패, 탭하여 재시도"
+    },
+    {
+      "name": "thread_image_close",
+      "value": "이미지 닫기"
+    },
+    {
+      "name": "thread_open_web",
+      "value": "브라우저에서 열기"
+    },
+    {
+      "name": "web_fallback_title",
+      "value": "공식 웹 뷰"
+    },
+    {
+      "name": "web_fallback_blocked",
+      "value": "비-BBS 도메인 차단: "
+    },
+    {
+      "name": "search_title",
+      "value": "검색"
+    },
+    {
+      "name": "search_placeholder",
+      "value": "게시판 이름, 키워드 또는 캐시된 글 입력"
+    },
+    {
+      "name": "search_tab_boards",
+      "value": "게시판"
+    },
+    {
+      "name": "search_tab_cached",
+      "value": "읽음/저장"
+    },
+    {
+      "name": "search_tab_web",
+      "value": "웹 검색"
+    },
+    {
+      "name": "search_empty_prompt",
+      "value": "키워드를 입력하여 로컬 게시판 및 즐겨찾기를 즉시 검색하세요."
+    },
+    {
+      "name": "search_no_results",
+      "value": "로컬 결과가 없습니다. \"웹 검색\" 탭을 이용해 보세요."
+    },
+    {
+      "name": "search_web_hint",
+      "value": "웹페이지의 게시판 또는 글 링크를 누르면 네이티브 화면으로 돌아옵니다."
+    },
+    {
+      "name": "search_clear",
+      "value": "지우기"
+    },
+    {
+      "name": "thread_single_post_hint",
+      "value": "단일 답글 보기입니다. 위 \"전체 글 보기\"를 눌러 전체를 읽을 수 있습니다."
+    },
+    {
+      "name": "fav_action_add",
+      "value": "즐겨찾기"
+    },
+    {
+      "name": "fav_action_remove",
+      "value": "즐겨찾기 해제"
+    },
+    {
+      "name": "fav_tab_threads",
+      "value": "저장된 글"
+    },
+    {
+      "name": "fav_tab_boards",
+      "value": "저장된 게시판"
+    },
+    {
+      "name": "fav_empty_threads",
+      "value": "저장된 글이 없습니다. 게시글 상단 별 아이콘을 눌러 저장하세요."
+    },
+    {
+      "name": "fav_empty_boards",
+      "value": "저장된 게시판이 없습니다. 게시판 상단 별 아이콘을 눌러 저장하세요."
+    },
+    {
+      "name": "fav_local_note",
+      "value": "로컬 즐겨찾기는 기기 ArkData DB에만 저장되며 서버에 쓰지 않습니다."
+    },
+    {
+      "name": "settings_open_diagnostics",
+      "value": "Phase 0 진단 콘솔"
+    },
+    {
+      "name": "diag_title",
+      "value": "Phase 0 M0.1 세션 및 쿠키 진단"
+    },
+    {
+      "name": "diag_privacy_note",
+      "value": "개인정보 보호: 호스트/경로와 쿠키 이름만 표시하며 값은 절대 표시하거나 기록하지 않습니다."
+    },
+    {
+      "name": "diag_cookie_names_label",
+      "value": "쿠키 이름: "
+    },
+    {
+      "name": "diag_none",
+      "value": "(없음)"
+    },
+    {
+      "name": "diag_nav_trail_label",
+      "value": "안전 탐색 경로: "
+    },
+    {
+      "name": "diag_status_idle",
+      "value": "준비됨 · 항목을 눌러 단일 진단을 실행하세요"
+    },
+    {
+      "name": "diag_status_busy",
+      "value": "네트워크 진단 실행 중..."
+    },
+    {
+      "name": "diag_login_redirect_warning",
+      "value": "주의: /home이 /login으로 이동합니다. 먼저 설정 → 웹 로그인을 완료해 주세요."
+    },
+    {
+      "name": "diag_btn_probe",
+      "value": "1. 인증된 RCP 요청 진단"
+    },
+    {
+      "name": "diag_btn_flush",
+      "value": "2. 쿠키 디스크 저장"
+    },
+    {
+      "name": "diag_btn_logout",
+      "value": "3. 로그아웃 및 쿠키 전체 삭제"
+    },
+    {
+      "name": "diag_btn_unauth_probe",
+      "value": "4. 비로그인 상태 진단 (쿠키 없음)"
+    },
+    {
+      "name": "diag_btn_m02_home",
+      "value": "5. M0.2 구조 진단 실행 (/home)"
+    },
+    {
+      "name": "diag_m02_running",
+      "value": "익명화된 페이지 구조 분석 중..."
+    },
+    {
+      "name": "diag_m02_result_title",
+      "value": "M0.2 구조 진단 요약:"
+    },
+    {
+      "name": "diag_m02_follow_label",
+      "value": "발견된 내부 경로:"
+    },
+    {
+      "name": "diag_unauth_result_title",
+      "value": "비로그인 진단 결과 (쿠키 없음):"
+    },
+    {
+      "name": "diag_probe_running",
+      "value": "진단 요청 전송 중..."
+    },
+    {
+      "name": "diag_probe_result_title",
+      "value": "최근 RCP 진단 결과 (익명화):"
+    },
+    {
+      "name": "diag_flush_done",
+      "value": "saveCookieAsync() 호출 완료. 앱 재시작 후 유지를 확인하세요."
+    },
+    {
+      "name": "diag_logout_done",
+      "value": "모든 WebView 및 메모리 쿠키를 삭제했습니다."
+    },
+    {
+      "name": "settings_title",
+      "value": "설정"
+    },
+    {
+      "name": "settings_section_account",
+      "value": "계정 및 세션"
+    },
+    {
+      "name": "settings_auth_state_label",
+      "value": "로그인 상태: "
+    },
+    {
+      "name": "settings_state_authed",
+      "value": "세션 쿠키 활성"
+    },
+    {
+      "name": "settings_state_expired",
+      "value": "세션 만료 가능성"
+    },
+    {
+      "name": "settings_state_guest",
+      "value": "로그아웃됨"
+    },
+    {
+      "name": "settings_open_login",
+      "value": "WebView 로그인 열기"
+    },
+    {
+      "name": "settings_logout",
+      "value": "로그아웃 및 쿠키 삭제"
+    },
+    {
+      "name": "settings_section_theme",
+      "value": "테마"
+    },
+    {
+      "name": "theme_system",
+      "value": "시스템"
+    },
+    {
+      "name": "theme_light",
+      "value": "라이트"
+    },
+    {
+      "name": "theme_dark",
+      "value": "다크"
+    },
+    {
+      "name": "settings_section_font",
+      "value": "글자 크기"
+    },
+    {
+      "name": "settings_section_image_policy",
+      "value": "이미지 자동 로드"
+    },
+    {
+      "name": "image_policy_always",
+      "value": "항상"
+    },
+    {
+      "name": "image_policy_wifi",
+      "value": "Wi-Fi만"
+    },
+    {
+      "name": "image_policy_manual",
+      "value": "수동"
+    },
+    {
+      "name": "settings_section_cache",
+      "value": "캐시 및 저장공간"
+    },
+    {
+      "name": "settings_cache_clear",
+      "value": "읽기 및 이미지 캐시 비우기"
+    },
+    {
+      "name": "settings_cache_cleared",
+      "value": "로컬 캐시를 삭제했습니다 (로그인/즐겨찾기 유지)"
+    },
+    {
+      "name": "settings_cache_count_prefix",
+      "value": "캐시된 페이지 수: "
+    },
+    {
+      "name": "font_small",
+      "value": "작게"
+    },
+    {
+      "name": "font_default",
+      "value": "기본"
+    },
+    {
+      "name": "font_large",
+      "value": "크게"
+    },
+    {
+      "name": "font_xlarge",
+      "value": "아주 크게"
+    },
+    {
+      "name": "font_preview_sample",
+      "value": "글자 크기 미리보기: 미명호에서의 편안한 읽기"
+    },
+    {
+      "name": "settings_section_about",
+      "value": "정보 및 고지"
+    },
+    {
+      "name": "about_bundle_label",
+      "value": "패키지: io.github.vdmont.pkubbs_unofficial"
+    },
+    {
+      "name": "about_version_label",
+      "value": "버전: 1.0.0-mvp (Phase 3 M3.1)"
+    },
+    {
+      "name": "about_license_label",
+      "value": "라이선스: MIT License"
+    },
+    {
+      "name": "about_i18n_note",
+      "value": "다국어: 중국어, 영어, 한국어, 일본어 및 선택형 OpenAI 호환 번역 지원."
+    },
+    {
+      "name": "about_breakpoint_label",
+      "value": "현재 브레이크포인트: "
+    },
+    {
+      "name": "diag_btn_m20_spike",
+      "value": "6. M2.0 읽기 전용 계약 진단"
+    },
+    {
+      "name": "diag_m20_result_title",
+      "value": "M2.0 작성/즐겨찾기/알림 계약 요약"
+    },
+    {
+      "name": "splash_checking_session",
+      "value": "세션 확인 중..."
+    },
+    {
+      "name": "boards_indexing_prefix",
+      "value": "전체 구역 색인 중 ("
+    },
+    {
+      "name": "boards_indexing_sep",
+      "value": "/"
+    },
+    {
+      "name": "boards_indexing_suffix",
+      "value": ")..."
+    },
+    {
+      "name": "boards_search_all_zones_btn",
+      "value": "전체 구역에서 검색"
+    },
+    {
+      "name": "boards_indexed_count_prefix",
+      "value": "색인된 게시판: "
+    },
+    {
+      "name": "login_close_reauth",
+      "value": "닫고 돌아가기"
+    },
+    {
+      "name": "fav_tab_server",
+      "value": "BBS 클라우드"
+    },
+    {
+      "name": "fav_tab_local_threads",
+      "value": "로컬 글"
+    },
+    {
+      "name": "fav_tab_local_boards",
+      "value": "로컬 게시판"
+    },
+    {
+      "name": "fav_server_empty",
+      "value": "서버 즐겨찾기 게시판이 없습니다. 로그인 후 새로고침하세요."
+    },
+    {
+      "name": "fav_server_import_btn",
+      "value": "로컬로 가져오기"
+    },
+    {
+      "name": "fav_server_imported_toast",
+      "value": "BBS 즐겨찾기를 로컬로 가져왔습니다"
+    },
+    {
+      "name": "fav_server_today_prefix",
+      "value": "오늘 "
+    },
+    {
+      "name": "fav_server_unread_badge",
+      "value": "새 글"
+    },
+    {
+      "name": "fav_server_readonly_badge",
+      "value": "읽기 전용"
+    },
+    {
+      "name": "fav_server_note",
+      "value": "안내: \"BBS 클라우드\"는 읽기 전용 동기화이며 로컬로 가져와 오프라인에서 볼 수 있습니다."
+    },
+    {
+      "name": "notif_title",
+      "value": "알림 및 메시지"
+    },
+    {
+      "name": "notif_filter_all",
+      "value": "전체"
+    },
+    {
+      "name": "notif_filter_unread",
+      "value": "읽지 않음"
+    },
+    {
+      "name": "notif_empty",
+      "value": "알림이 없습니다"
+    },
+    {
+      "name": "notif_open_web",
+      "value": "브라우저에서 알림 열기"
+    },
+    {
+      "name": "notif_load_more",
+      "value": "더 불러오기"
+    },
+    {
+      "name": "notif_loading_more",
+      "value": "불러오는 중..."
+    },
+    {
+      "name": "notif_no_more",
+      "value": "모든 알림을 표시했습니다"
+    },
+    {
+      "name": "settings_open_notifications",
+      "value": "알림 및 답글"
+    },
+    {
+      "name": "profile_verified_badge",
+      "value": "인증됨"
+    },
+    {
+      "name": "profile_posts_prefix",
+      "value": "게시글 "
+    },
+    {
+      "name": "profile_level_prefix",
+      "value": "레벨 "
+    },
+    {
+      "name": "profile_default_nickname",
+      "value": "미명 사용자"
+    },
+    {
+      "name": "profile_load_hint",
+      "value": "새로고침하여 계정 정보 불러오기"
+    },
+    {
+      "name": "board_sort_time",
+      "value": "최신순"
+    },
+    {
+      "name": "board_sort_hot",
+      "value": "인기순"
+    },
+    {
+      "name": "board_feed_continuous",
+      "value": "연속"
+    },
+    {
+      "name": "board_feed_paged",
+      "value": "페이지"
+    },
+    {
+      "name": "board_hot_warming",
+      "value": "최근 인기글 모으는 중..."
+    },
+    {
+      "name": "board_loaded_count_prefix",
+      "value": "로드됨 "
+    },
+    {
+      "name": "board_loaded_count_suffix",
+      "value": "개"
+    },
+    {
+      "name": "board_prev_page",
+      "value": "이전"
+    },
+    {
+      "name": "board_next_page",
+      "value": "다음"
+    },
+    {
+      "name": "board_auto_loading",
+      "value": "게시글 더 불러오는 중..."
+    },
+    {
+      "name": "compose_title_new",
+      "value": "새 글 작성"
+    },
+    {
+      "name": "compose_title_reply",
+      "value": "답글 작성"
+    },
+    {
+      "name": "compose_preview_btn",
+      "value": "미리보기"
+    },
+    {
+      "name": "compose_title_label",
+      "value": "제목"
+    },
+    {
+      "name": "compose_title_placeholder",
+      "value": "제목 입력 (한중일 최대 24자 / 영문 48자)"
+    },
+    {
+      "name": "compose_title_limit_suffix",
+      "value": " / 24자"
+    },
+    {
+      "name": "compose_title_too_long",
+      "value": "제목이 24자 제한을 초과했습니다"
+    },
+    {
+      "name": "compose_body_placeholder",
+      "value": "본문 내용을 입력하세요..."
+    },
+    {
+      "name": "compose_quote_toggle",
+      "value": "이 댓글 인용"
+    },
+    {
+      "name": "compose_notify_label",
+      "value": "답글 알림 받기"
+    },
+    {
+      "name": "compose_noreply_label",
+      "value": "답글 금지"
+    },
+    {
+      "name": "compose_anonymous_label",
+      "value": "익명 작성"
+    },
+    {
+      "name": "compose_draft_saved",
+      "value": "임시저장됨"
+    },
+    {
+      "name": "compose_draft_clear",
+      "value": "초안 삭제"
+    },
+    {
+      "name": "compose_rules_title",
+      "value": "미명 BBS 작성 안내"
+    },
+    {
+      "name": "compose_rules_body",
+      "value": "일주일 내 5개 이상 게시판 도배는 금지됩니다. 중복 게시 방지를 위해 자동 재시도하지 않습니다."
+    },
+    {
+      "name": "compose_confirm_title",
+      "value": "게시 확인"
+    },
+    {
+      "name": "compose_confirm_warning",
+      "value": "확인 시 bbs.pku.edu.cn에 1회 요청을 전송합니다 (자동 재시도 없음)."
+    },
+    {
+      "name": "compose_confirm_submit",
+      "value": "게시하기"
+    },
+    {
+      "name": "compose_confirm_back",
+      "value": "수정"
+    },
+    {
+      "name": "compose_publishing",
+      "value": "게시 중..."
+    },
+    {
+      "name": "compose_err_empty_title",
+      "value": "제목을 입력하세요"
+    },
+    {
+      "name": "compose_err_empty_body",
+      "value": "본문을 입력하세요"
+    },
+    {
+      "name": "compose_err_title_too_long",
+      "value": "제목은 24자를 초과할 수 없습니다"
+    },
+    {
+      "name": "compose_err_publish_failed",
+      "value": "게시 실패 (초안 보존): "
+    },
+    {
+      "name": "board_compose_new",
+      "value": "글쓰기"
+    },
+    {
+      "name": "thread_reply_btn",
+      "value": "답글"
+    },
+    {
+      "name": "thread_write_reply_hint",
+      "value": "답글 작성..."
+    },
+    {
+      "name": "thread_reply_disabled",
+      "value": "이 글에는 답글을 달 수 없습니다"
+    },
+    {
+      "name": "compose_opt_anonymous",
+      "value": "익명"
+    },
+    {
+      "name": "compose_opt_noreply",
+      "value": "답글금지"
+    },
+    {
+      "name": "compose_opt_notify",
+      "value": "알림"
+    },
+    {
+      "name": "compose_opt_none",
+      "value": "기본값"
+    },
+    {
+      "name": "floor_action_like",
+      "value": "추천"
+    },
+    {
+      "name": "floor_action_dislike",
+      "value": "비추천"
+    },
+    {
+      "name": "floor_action_report",
+      "value": "신고"
+    },
+    {
+      "name": "floor_action_reply",
+      "value": "답글"
+    },
+    {
+      "name": "floor_action_reprint",
+      "value": "퍼가기"
+    },
+    {
+      "name": "floor_action_corpus",
+      "value": "문집저장"
+    },
+    {
+      "name": "floor_action_close",
+      "value": "메뉴 닫기"
+    },
+    {
+      "name": "floor_liked_toast",
+      "value": "추천했습니다"
+    },
+    {
+      "name": "floor_disliked_toast",
+      "value": "비추천했습니다"
+    },
+    {
+      "name": "floor_reaction_cleared",
+      "value": "반응을 취소했습니다"
+    },
+    {
+      "name": "report_modal_title",
+      "value": "댓글 신고"
+    },
+    {
+      "name": "report_note_placeholder",
+      "value": "추가 설명 (선택, 최대 200자)"
+    },
+    {
+      "name": "report_submit_btn",
+      "value": "신고 제출"
+    },
+    {
+      "name": "report_success_toast",
+      "value": "신고가 접수되었습니다"
+    },
+    {
+      "name": "report_repeated_toast",
+      "value": "이미 신고한 댓글입니다"
+    },
+    {
+      "name": "report_loading_categories",
+      "value": "신고 유형 불러오는 중..."
+    },
+    {
+      "name": "reprint_modal_title",
+      "value": "게시판으로 퍼가기"
+    },
+    {
+      "name": "reprint_board_placeholder",
+      "value": "대상 게시판 이름 또는 영문 코드"
+    },
+    {
+      "name": "reprint_submit_btn",
+      "value": "확인"
+    },
+    {
+      "name": "reprint_success_toast",
+      "value": "퍼가기 완료"
+    },
+    {
+      "name": "corpus_modal_title",
+      "value": "개인 문집에 저장"
+    },
+    {
+      "name": "corpus_loading",
+      "value": "문집 폴더 불러오는 중..."
+    },
+    {
+      "name": "corpus_empty",
+      "value": "개인 문집이 없습니다. 먼저 웹에서 생성해 주세요."
+    },
+    {
+      "name": "corpus_submit_btn",
+      "value": "저장"
+    },
+    {
+      "name": "corpus_success_toast",
+      "value": "문집에 저장했습니다"
+    },
+    {
+      "name": "action_cancel",
+      "value": "취소"
+    },
+    {
+      "name": "action_submitting",
+      "value": "전송 중..."
+    },
+    {
+      "name": "thread_tap_floor_hint",
+      "value": "댓글을 탭하여 메뉴 열기"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "언어"
+    },
+    {
+      "name": "lang_system",
+      "value": "시스템"
+    },
+    {
+      "name": "lang_zh",
+      "value": "中文"
+    },
+    {
+      "name": "lang_en",
+      "value": "English"
+    },
+    {
+      "name": "lang_ko",
+      "value": "한국어"
+    },
+    {
+      "name": "lang_ja",
+      "value": "日本語"
+    },
+    {
+      "name": "lang_restart_hint",
+      "value": "일부 화면은 앱을 다시 시작하면 완전히 적용됩니다."
+    },
+    {
+      "name": "settings_section_translation",
+      "value": "콘텐츠 번역 (OpenAI 호환)"
+    },
+    {
+      "name": "trans_enable_label",
+      "value": "게시글 번역 활성화"
+    },
+    {
+      "name": "trans_target_label",
+      "value": "목표 언어"
+    },
+    {
+      "name": "trans_endpoint_label",
+      "value": "API Base URL"
+    },
+    {
+      "name": "trans_endpoint_placeholder",
+      "value": "https://api.openai.com/v1"
+    },
+    {
+      "name": "trans_model_label",
+      "value": "모델 이름"
+    },
+    {
+      "name": "trans_model_placeholder",
+      "value": "gpt-4o-mini"
+    },
+    {
+      "name": "trans_apikey_label",
+      "value": "API Key"
+    },
+    {
+      "name": "trans_apikey_placeholder",
+      "value": "API Key 입력 (시스템 키스토어에 안전 저장)"
+    },
+    {
+      "name": "trans_apikey_saved",
+      "value": "API Key가 시스템 키스토어에 저장됨"
+    },
+    {
+      "name": "trans_apikey_not_set",
+      "value": "API Key 미설정"
+    },
+    {
+      "name": "trans_save_btn",
+      "value": "설정 저장"
+    },
+    {
+      "name": "trans_clear_key_btn",
+      "value": "키 삭제"
+    },
+    {
+      "name": "trans_saved_toast",
+      "value": "번역 설정이 저장되었습니다"
+    },
+    {
+      "name": "trans_cleared_toast",
+      "value": "API Key가 삭제되었습니다"
+    },
+    {
+      "name": "trans_cache_count_prefix",
+      "value": "캐시된 번역 수: "
+    },
+    {
+      "name": "trans_cache_clear_btn",
+      "value": "번역 캐시 비우기"
+    },
+    {
+      "name": "trans_cache_cleared",
+      "value": "번역 캐시를 비웠습니다"
+    },
+    {
+      "name": "trans_privacy_note",
+      "value": "번역 요청은 쿠키 없는 별도 클라이언트로 HTTPS 엔드포인트에 직접 전송되며 미명 BBS 쿠키는 포함되지 않습니다."
+    },
+    {
+      "name": "thread_translate_btn",
+      "value": "번역"
+    },
+    {
+      "name": "thread_translating",
+      "value": "번역 중..."
+    },
+    {
+      "name": "thread_show_original",
+      "value": "원문 보기"
+    },
+    {
+      "name": "thread_translated_badge",
+      "value": "번역됨"
+    },
+    {
+      "name": "thread_translate_failed",
+      "value": "번역 실패. API 설정을 확인하세요."
+    },
+    {
+      "name": "trans_provider_label",
+      "value": "번역 엔진"
+    },
+    {
+      "name": "trans_provider_free",
+      "value": "무료 온라인 (키 불필요)"
+    },
+    {
+      "name": "trans_provider_openai",
+      "value": "OpenAI 호환 API"
+    },
+    {
+      "name": "trans_free_ready_note",
+      "value": "내장 무료 온라인 번역(MyMemory 공개 API, 키 불필요, 로컬 캐시 저장). 긴 글은 자동으로 분할 번역됩니다."
+    },
+    {
+      "name": "image_saved_toast",
+      "value": "이미지가 갤러리에 저장되었습니다"
+    },
+    {
+      "name": "image_save_failed",
+      "value": "이미지 저장에 실패했습니다"
+    },
+    {
+      "name": "image_share_btn",
+      "value": "이미지 공유"
+    },
+    {
+      "name": "image_share_failed",
+      "value": "이미지 공유에 실패했습니다"
+    },
+    {
+      "name": "offline_save_btn",
+      "value": "오프라인 저장"
+    },
+    {
+      "name": "offline_saving",
+      "value": "저장 중..."
+    },
+    {
+      "name": "offline_saved_btn",
+      "value": "저장됨"
+    },
+    {
+      "name": "offline_saved_toast",
+      "value": "오프라인 읽기에 저장되었습니다"
+    },
+    {
+      "name": "offline_removed_toast",
+      "value": "오프라인 사본을 삭제했습니다"
+    },
+    {
+      "name": "offline_viewing_banner",
+      "value": "오프라인 사본 보기 중 · 새로고침으로 업데이트"
+    },
+    {
+      "name": "offline_empty_list",
+      "value": "저장된 오프라인 게시글이 없습니다.\n게시글에서 오프라인 저장을 눌러 보관하세요."
+    },
+    {
+      "name": "offline_local_note",
+      "value": "오프라인 사본은 스냅샷과 이미지를 보관하며 자동 캐시 정리에 삭제되지 않습니다."
+    },
+    {
+      "name": "jump_floor_btn",
+      "value": "이동"
+    },
+    {
+      "name": "ascii_mono_btn",
+      "value": "고정폭"
+    },
+    {
+      "name": "history_resume_prefix",
+      "value": "이어 읽기:"
+    },
+    {
+      "name": "history_resume_go",
+      "value": "이동"
+    },
+    {
+      "name": "history_clear_btn",
+      "value": "기록 비우기"
+    },
+    {
+      "name": "history_empty_list",
+      "value": "읽기 기록이 없습니다."
+    },
+    {
+      "name": "history_floor_prefix",
+      "value": "마지막 #"
+    },
+    {
+      "name": "history_local_note",
+      "value": "읽기 기록은 이 기기에만 저장됩니다(최대 200개)."
+    },
+    {
+      "name": "jump_modal_title",
+      "value": "층 / 페이지 이동"
+    },
+    {
+      "name": "jump_to_op",
+      "value": "맨 위 / 원글"
+    },
+    {
+      "name": "jump_to_bottom",
+      "value": "맨 아래"
+    },
+    {
+      "name": "jump_floor_placeholder",
+      "value": "층 번호 입력 (예: 5)"
+    },
+    {
+      "name": "jump_go_btn",
+      "value": "이동"
+    },
+    {
+      "name": "jump_page_placeholder",
+      "value": "페이지 번호 입력"
+    },
+    {
+      "name": "jump_page_go_btn",
+      "value": "열기"
+    },
+    {
+      "name": "fav_tab_local",
+      "value": "로컬"
+    },
+    {
+      "name": "fav_tab_offline",
+      "value": "오프라인"
+    },
+    {
+      "name": "fav_tab_history",
+      "value": "기록"
+    },
+    {
+      "name": "split_placeholder_title",
+      "value": "PKU BBS 리더"
+    },
+    {
+      "name": "split_placeholder_desc",
+      "value": "왼쪽에서 게시판이나 게시글을 선택해 읽기를 시작하세요. 구분선을 끌어 폭을 조절할 수 있습니다."
+    },
+    {
+      "name": "split_placeholder_shortcuts",
+      "value": "Ctrl+1–4 탭 · Ctrl+F 검색 · Ctrl+R / F5 새로고침 · Esc 뒤로"
+    },
+    {
+      "name": "settings_shortcuts_section",
+      "value": "키보드 단축키 (태블릿 / PC)"
+    },
+    {
+      "name": "shortcut_tabs_label",
+      "value": "인기 / 게시판 / 즐겨찾기 / 설정 전환"
+    },
+    {
+      "name": "shortcut_search_label",
+      "value": "전체 검색 열기"
+    },
+    {
+      "name": "shortcut_refresh_label",
+      "value": "현재 목록 또는 게시글 새로고침"
+    },
+    {
+      "name": "shortcut_pages_label",
+      "value": "이전 / 다음 페이지"
+    },
+    {
+      "name": "shortcut_back_label",
+      "value": "창 닫기 또는 뒤로 가기"
+    }
+  ]
+}

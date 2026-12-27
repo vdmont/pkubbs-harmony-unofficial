@@ -1,5 +1,8 @@
 import {
   APP_STORAGE_AUTH_STATE,
+  APP_STORAGE_BOARD_LOCALE_VERSION,
+  APP_STORAGE_BREAKPOINT,
+  APP_STORAGE_EFFECTIVE_LANG,
   APP_STORAGE_FONT_SCALE,
   AppError,
   AppErrorCode,
@@ -7,6 +10,8 @@ import {
   BoardDirectoryData,
   BoardInfo,
   BoardZone,
+  BreakpointHelper,
+  BreakpointType,
   FontScaleLevel,
   SafeLogger
 } from '@pkubbs/common_core';
@@ -17,8 +22,15 @@ import { AppServices } from '../services/AppServices';
 @Component
 export struct BoardsView {
   @StorageProp(APP_STORAGE_FONT_SCALE) fontScale: FontScaleLevel = FontScaleLevel.DEFAULT;
+  @StorageProp(APP_STORAGE_BREAKPOINT) currentBreakpoint: BreakpointType = BreakpointType.SM;
+  @StorageProp(APP_STORAGE_EFFECTIVE_LANG) effectiveLang: string = 'zh';
+  @StorageProp(APP_STORAGE_BOARD_LOCALE_VERSION) boardLocaleVersion: number = 0;
   @State zones: BoardZone[] = [];
   @State boards: BoardInfo[] = [];
+  @State allIndexedBoards: BoardInfo[] = [];
+  @State isIndexingAll: boolean = false;
+  @State indexLoadedZones: number = 0;
+  @State indexTotalZones: number = 0;
   @State selectedSection: string = '';
   @State filterText: string = '';
   @State isLoading: boolean = false;
@@ -29,6 +41,35 @@ export struct BoardsView {
 
   aboutToAppear(): void {
     this.loadDirectory('', false);
+    this.loadCachedIndex();
+  }
+
+  private async loadCachedIndex(): Promise<void> {
+    const cached: BoardInfo[] = await AppServices.bbsRepository.getCachedAllBoardsIndex();
+    if (cached.length > 0) {
+      this.allIndexedBoards = cached;
+    }
+  }
+
+  private async triggerAllBoardsIndex(): Promise<void> {
+    if (this.isIndexingAll) {
+      return;
+    }
+    this.isIndexingAll = true;
+    try {
+      const full: BoardInfo[] = await AppServices.bbsRepository.ensureAllBoardsIndex(
+        (loaded: number, total: number, boards: BoardInfo[]) => {
+          this.indexLoadedZones = loaded;
+          this.indexTotalZones = total;
+          this.allIndexedBoards = boards;
+        }
+      );
+      this.allIndexedBoards = full;
+    } catch (err) {
+      SafeLogger.warn(`BoardsView full index warning: ${String(err)}`);
+    } finally {
+      this.isIndexingAll = false;
+    }
   }
 
   private async loadDirectory(sectionParam: string, forceRefresh: boolean): Promise<void> {
@@ -80,16 +121,33 @@ export struct BoardsView {
 
   private filteredBoards(): BoardInfo[] {
     const q: string = this.filterText.trim().toLowerCase();
+    const source: BoardInfo[] = this.selectedSection.length === 0 && this.allIndexedBoards.length > this.boards.length
+      ? this.allIndexedBoards
+      : this.boards;
     if (q.length === 0) {
-      return this.boards;
+      return source;
     }
     const out: BoardInfo[] = [];
-    for (let i = 0; i < this.boards.length; i++) {
-      const b: BoardInfo = this.boards[i];
-      if (b.name.toLowerCase().includes(q) || b.slug.toLowerCase().includes(q) ||
-        b.zoneName.toLowerCase().includes(q)) {
-        out.push(b);
+    const seen: Set<string> = new Set<string>();
+    const scan = (list: BoardInfo[]): void => {
+      for (let i = 0; i < list.length; i++) {
+        const b: BoardInfo = list[i];
+        const key: string = b.slug.toLowerCase();
+        if (seen.has(key)) {
+          continue;
+        }
+        const locBoard: string = AppServices.boardLocaleService.localizeBoard(b.slug, b.name, this.effectiveLang).toLowerCase();
+        const locZone: string = AppServices.boardLocaleService.localizeZone(b.zoneName, this.effectiveLang).toLowerCase();
+        if (b.name.toLowerCase().includes(q) || b.slug.toLowerCase().includes(q) ||
+          b.zoneName.toLowerCase().includes(q) || locBoard.includes(q) || locZone.includes(q)) {
+          seen.add(key);
+          out.push(b);
+        }
       }
+    };
+    scan(source);
+    if (this.selectedSection.length === 0 && source !== this.boards) {
+      scan(this.boards);
     }
     return out;
   }
@@ -111,20 +169,26 @@ export struct BoardsView {
       })
   }
 
+  private displayBoardTitle(board: BoardInfo): string {
+    return AppServices.boardLocaleService.localizeBoard(board.slug, board.name, this.effectiveLang);
+  }
+
   @Builder
   private BoardRow(board: BoardInfo, showDivider: boolean) {
     Column() {
       Row({ space: DesignTokens.CARD_GAP }) {
         Column({ space: 2 }) {
-          Text(board.name.length > 0 ? board.name : board.slug)
+          Text(this.displayBoardTitle(board))
             .fontSize(DesignTokens.scaledFont(15, this.fontScale))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('sys.color.font_primary'))
             .width('100%')
-          Text(board.slug)
-            .fontSize(12)
-            .fontColor($r('sys.color.font_tertiary'))
-            .width('100%')
+          if (!this.displayBoardTitle(board).trim().toLowerCase().includes(board.slug.trim().toLowerCase())) {
+            Text(board.slug)
+              .fontSize(12)
+              .fontColor($r('sys.color.font_tertiary'))
+              .width('100%')
+          }
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
@@ -151,7 +215,8 @@ export struct BoardsView {
   }
 
   build() {
-    Scroll() {
+    Column() {
+      // Pinned top header, search input, and zone selector pills
       Column({ space: DesignTokens.CARD_GAP }) {
         Row({ space: DesignTokens.SPACE_SM }) {
           Text($r('app.string.tab_boards'))
@@ -188,6 +253,10 @@ export struct BoardsView {
             .backgroundColor(Color.Transparent)
             .onChange((val: string) => {
               this.filterText = val;
+              if (val.trim().length > 0 && this.selectedSection.length === 0 &&
+                this.allIndexedBoards.length < 100 && !this.isIndexingAll) {
+                this.triggerAllBoardsIndex();
+              }
             })
         }
         .width('100%')
@@ -202,131 +271,190 @@ export struct BoardsView {
             Row() {
               this.ZonePill($r('app.string.boards_all_zones'), '')
               ForEach(this.zones, (zone: BoardZone) => {
-                this.ZonePill(zone.name, zone.sectionParam)
-              }, (zone: BoardZone) => zone.sectionParam)
+                this.ZonePill(
+                  AppServices.boardLocaleService.localizeZone(zone.name, this.effectiveLang),
+                  zone.sectionParam
+                )
+              }, (zone: BoardZone) => `${zone.sectionParam}_${this.effectiveLang}_${this.boardLocaleVersion}`)
             }
             .padding({ left: 2, right: 2 })
           }
           .scrollable(ScrollDirection.Horizontal)
+          .align(Alignment.Start)
           .scrollBar(BarState.Off)
           .width('100%')
         }
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: DesignTokens.MAX_READ_WIDTH_VP })
+      .padding({ left: DesignTokens.SPACE_MD, right: DesignTokens.SPACE_MD, bottom: DesignTokens.SPACE_SM })
 
-        if (this.errorMessage !== '') {
-          Column({ space: DesignTokens.SPACE_SM }) {
-            Text(this.errorMessage)
-              .fontSize(DesignTokens.scaledFont(13, this.fontScale))
-              .fontColor($r('sys.color.alert'))
-              .width('100%')
-            Row({ space: DesignTokens.SPACE_SM }) {
-              if (this.sessionExpired) {
-                Button($r('app.string.action_relogin'), { type: ButtonType.Capsule })
+      Scroll() {
+        Column({ space: DesignTokens.CARD_GAP }) {
+          if (this.errorMessage !== '') {
+            Column({ space: DesignTokens.SPACE_SM }) {
+              Text(this.errorMessage)
+                .fontSize(DesignTokens.scaledFont(13, this.fontScale))
+                .fontColor($r('sys.color.alert'))
+                .width('100%')
+              Row({ space: DesignTokens.SPACE_SM }) {
+                if (this.sessionExpired) {
+                  Button($r('app.string.action_relogin'), { type: ButtonType.Capsule })
+                    .height(36)
+                    .fontSize(13)
+                    .backgroundColor($r('sys.color.brand'))
+                    .fontColor($r('sys.color.font_on_primary'))
+                    .onClick(() => {
+                      this.onRequireLogin();
+                    })
+                }
+                Button($r('app.string.action_retry'), { type: ButtonType.Capsule })
                   .height(36)
                   .fontSize(13)
-                  .backgroundColor($r('sys.color.brand'))
-                  .fontColor($r('sys.color.font_on_primary'))
+                  .backgroundColor($r('sys.color.comp_background_tertiary'))
+                  .fontColor($r('sys.color.font_primary'))
                   .onClick(() => {
-                    this.onRequireLogin();
+                    this.loadDirectory(this.selectedSection, true);
                   })
               }
-              Button($r('app.string.action_retry'), { type: ButtonType.Capsule })
-                .height(36)
-                .fontSize(13)
-                .backgroundColor($r('sys.color.comp_background_tertiary'))
-                .fontColor($r('sys.color.font_primary'))
-                .onClick(() => {
-                  this.loadDirectory(this.selectedSection, true);
-                })
-            }
-            .width('100%')
-          }
-          .width('100%')
-          .padding(DesignTokens.SPACE_MD)
-          .backgroundColor($r('sys.color.comp_background_list_card'))
-          .borderRadius(DesignTokens.RADIUS_CARD)
-        }
-
-        if (this.isLoading) {
-          Text($r('app.string.status_loading'))
-            .fontSize(13)
-            .fontColor($r('sys.color.font_secondary'))
-            .width('100%')
-            .textAlign(TextAlign.Center)
-            .padding(DesignTokens.SPACE_MD)
-        } else if (this.selectedSection.length === 0 && this.filterText.trim().length === 0 && this.zones.length > 0) {
-          // Overview cards: one grouped card per zone with featured board chips
-          ForEach(this.zones, (zone: BoardZone) => {
-            Column({ space: DesignTokens.SPACE_SM }) {
-              Row({ space: DesignTokens.SPACE_SM }) {
-                Text(zone.name)
-                  .fontSize(DesignTokens.scaledFont(16, this.fontScale))
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor($r('sys.color.font_primary'))
-                  .layoutWeight(1)
-                Text($r('app.string.boards_view_zone_hint'))
-                  .fontSize(12)
-                  .fontColor($r('sys.color.brand'))
-                SymbolGlyph($r('sys.symbol.chevron_right'))
-                  .fontSize(14)
-                  .fontColor([$r('sys.color.brand')])
-              }
               .width('100%')
-              .onClick(() => {
-                this.loadDirectory(zone.sectionParam, false);
-              })
-
-              if (zone.featuredBoards.length > 0) {
-                Flex({ wrap: FlexWrap.Wrap }) {
-                  ForEach(zone.featuredBoards, (b: BoardInfo) => {
-                    Text(b.name.length > 0 ? b.name : b.slug)
-                      .fontSize(DesignTokens.scaledFont(13, this.fontScale))
-                      .fontColor($r('sys.color.font_primary'))
-                      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                      .margin({ right: 8, bottom: 8 })
-                      .backgroundColor($r('sys.color.comp_background_tertiary'))
-                      .borderRadius(DesignTokens.RADIUS_CAPSULE)
-                      .onClick(() => {
-                        this.onOpenBoard(b);
-                      })
-                  }, (b: BoardInfo) => `${zone.sectionParam}_${b.slug}`)
-                }
-                .width('100%')
-              }
             }
             .width('100%')
             .padding(DesignTokens.SPACE_MD)
             .backgroundColor($r('sys.color.comp_background_list_card'))
             .borderRadius(DesignTokens.RADIUS_CARD)
-          }, (zone: BoardZone) => zone.sectionParam)
-        } else {
-          // Flat searchable list of boards (either filtered or inside selected zone)
-          Column() {
-            if (this.filteredBoards().length === 0) {
-              Text($r('app.string.boards_empty'))
-                .fontSize(13)
-                .fontColor($r('sys.color.font_secondary'))
-                .width('100%')
-                .textAlign(TextAlign.Center)
-                .padding(DesignTokens.SPACE_LG)
-            } else {
-              ForEach(this.filteredBoards(), (board: BoardInfo, index: number) => {
-                this.BoardRow(board, index < this.filteredBoards().length - 1)
-              }, (board: BoardInfo) => board.slug)
-            }
           }
-          .width('100%')
-          .padding({ top: 4, bottom: 4 })
-          .backgroundColor($r('sys.color.comp_background_list_card'))
-          .borderRadius(DesignTokens.RADIUS_CARD)
+
+          if (this.isIndexingAll && this.filterText.trim().length > 0) {
+            Row({ space: 0 }) {
+              Text($r('app.string.boards_indexing_prefix'))
+                .fontSize(12)
+                .fontColor($r('sys.color.brand'))
+              Text(`${this.indexLoadedZones}`)
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('sys.color.brand'))
+              Text($r('app.string.boards_indexing_sep'))
+                .fontSize(12)
+                .fontColor($r('sys.color.brand'))
+              Text(`${this.indexTotalZones}`)
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('sys.color.brand'))
+              Text($r('app.string.boards_indexing_suffix'))
+                .fontSize(12)
+                .fontColor($r('sys.color.brand'))
+            }
+            .width('100%')
+            .padding({ left: 8 })
+          }
+
+          if (this.isLoading) {
+            Text($r('app.string.status_loading'))
+              .fontSize(13)
+              .fontColor($r('sys.color.font_secondary'))
+              .width('100%')
+              .textAlign(TextAlign.Center)
+              .padding(DesignTokens.SPACE_MD)
+          } else if (this.selectedSection.length === 0 && this.filterText.trim().length === 0 && this.zones.length > 0) {
+            // Overview cards: one grouped card per zone with featured board chips
+            ForEach(this.zones, (zone: BoardZone) => {
+              Column({ space: DesignTokens.SPACE_SM }) {
+                Row({ space: DesignTokens.SPACE_SM }) {
+                  Text(AppServices.boardLocaleService.localizeZone(zone.name, this.effectiveLang))
+                    .fontSize(DesignTokens.scaledFont(16, this.fontScale))
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor($r('sys.color.font_primary'))
+                    .layoutWeight(1)
+                  Text($r('app.string.boards_view_zone_hint'))
+                    .fontSize(12)
+                    .fontColor($r('sys.color.brand'))
+                  SymbolGlyph($r('sys.symbol.chevron_right'))
+                    .fontSize(14)
+                    .fontColor([$r('sys.color.brand')])
+                }
+                .width('100%')
+                .onClick(() => {
+                  this.loadDirectory(zone.sectionParam, false);
+                })
+
+                if (zone.featuredBoards.length > 0) {
+                  Flex({ wrap: FlexWrap.Wrap }) {
+                    ForEach(zone.featuredBoards, (b: BoardInfo) => {
+                      Text(AppServices.boardLocaleService.localizeBoard(b.slug, b.name, this.effectiveLang))
+                        .fontSize(DesignTokens.scaledFont(13, this.fontScale))
+                        .fontColor($r('sys.color.font_primary'))
+                        .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+                        .margin({ right: 8, bottom: 8 })
+                        .backgroundColor($r('sys.color.comp_background_tertiary'))
+                        .borderRadius(DesignTokens.RADIUS_CAPSULE)
+                        .hoverEffect(HoverEffect.Highlight)
+                        .onClick(() => {
+                          this.onOpenBoard(b);
+                        })
+                    }, (b: BoardInfo) => `${zone.sectionParam}_${b.slug}_${this.effectiveLang}_${this.boardLocaleVersion}`)
+                  }
+                  .width('100%')
+                }
+              }
+              .width('100%')
+              .padding(DesignTokens.SPACE_MD)
+              .backgroundColor($r('sys.color.comp_background_list_card'))
+              .borderRadius(DesignTokens.RADIUS_CARD)
+            }, (zone: BoardZone) => `${zone.sectionParam}_${this.effectiveLang}_${this.boardLocaleVersion}`)
+          } else {
+            // Flat searchable list of boards (either filtered or inside selected zone)
+            Column() {
+              if (this.filteredBoards().length === 0) {
+                Column({ space: DesignTokens.SPACE_SM }) {
+                  Text($r('app.string.boards_empty'))
+                    .fontSize(13)
+                    .fontColor($r('sys.color.font_secondary'))
+                    .width('100%')
+                    .textAlign(TextAlign.Center)
+                  if (this.selectedSection.length > 0 && this.filterText.trim().length > 0) {
+                    Button($r('app.string.boards_search_all_zones_btn'), { type: ButtonType.Capsule })
+                      .height(36)
+                      .fontSize(13)
+                      .backgroundColor($r('sys.color.brand'))
+                      .fontColor($r('sys.color.font_on_primary'))
+                      .onClick(() => {
+                        this.selectedSection = '';
+                        this.triggerAllBoardsIndex();
+                      })
+                  }
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Center)
+                .padding(DesignTokens.SPACE_LG)
+              } else {
+                ForEach(this.filteredBoards(), (board: BoardInfo, index: number) => {
+                  this.BoardRow(board, index < this.filteredBoards().length - 1)
+                }, (board: BoardInfo) => `${board.slug}_${this.effectiveLang}_${this.boardLocaleVersion}`)
+              }
+            }
+            .width('100%')
+            .padding({ top: 4, bottom: 4 })
+            .backgroundColor($r('sys.color.comp_background_list_card'))
+            .borderRadius(DesignTokens.RADIUS_CARD)
+          }
         }
+        .width('100%')
+        .constraintSize({ maxWidth: DesignTokens.MAX_READ_WIDTH_VP })
+        .padding({
+          left: DesignTokens.SPACE_MD,
+          right: DesignTokens.SPACE_MD,
+          bottom: BreakpointHelper.isSplitCapable(this.currentBreakpoint) ? 24 : 96
+        })
       }
+      .layoutWeight(1)
       .width('100%')
-      .constraintSize({ maxWidth: DesignTokens.MAX_READ_WIDTH_VP })
-      .padding({ left: DesignTokens.SPACE_MD, right: DesignTokens.SPACE_MD, bottom: DesignTokens.SPACE_LG })
+      .align(Alignment.Top)
+      .scrollBar(BreakpointHelper.isSplitCapable(this.currentBreakpoint) ? BarState.Auto : BarState.Off)
     }
     .width('100%')
     .height('100%')
-    .scrollBar(BarState.Off)
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor($r('sys.color.background_secondary'))
   }
 }

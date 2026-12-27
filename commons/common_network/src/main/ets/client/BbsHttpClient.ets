@@ -10,8 +10,15 @@ import {
 } from '@pkubbs/common_core';
 import { SessionCookieManager } from '../cookie/SessionCookieManager';
 import { HtmlStructureInspector, StructureInspectMeta } from '../inspect/HtmlStructureInspector';
+import {
+  M20ContractInspector,
+  M20HtmlContractReport,
+  M20JsContractReport
+} from '../inspect/M20ContractInspector';
 import { ConcurrencyGate, TokenBucket } from '../policy/RateLimiter';
-import { HostAllowlist, PKU_BBS_HOME_URL } from '../security/HostAllowlist';
+import { HostAllowlist, PKU_BBS_HOME_URL, PKU_BBS_ORIGIN } from '../security/HostAllowlist';
+
+export type VerifySessionOutcome = 'authenticated' | 'unauthenticated' | 'network_error';
 
 export interface BbsHtmlResponse {
   requestedUrl: string;
@@ -19,6 +26,11 @@ export interface BbsHtmlResponse {
   statusCode: number;
   html: string;
   isLoginRedirect: boolean;
+}
+
+export interface BbsJsonPostResponse {
+  statusCode: number;
+  bodyText: string;
 }
 
 class BbsCookieAndRedactionInterceptor implements rcp.Interceptor {
@@ -41,7 +53,7 @@ class BbsCookieAndRedactionInterceptor implements rcp.Interceptor {
       context.request.headers = headers;
     }
 
-    SafeLogger.debug(`RCP GET ${sanitizeUrlForLog(targetUrl)} cookieAttached=${cookieHeader.length > 0}`);
+    SafeLogger.debug(`RCP ${context.request.method} ${sanitizeUrlForLog(targetUrl)} cookieAttached=${cookieHeader.length > 0}`);
     const response: rcp.Response = await next.handle(context);
     const effective: string = response.effectiveUrl ? response.effectiveUrl.toString() : targetUrl;
     SafeLogger.debug(`RCP RESP ${response.statusCode} ${sanitizeUrlForLog(effective)}`);
@@ -68,6 +80,7 @@ export class BbsHttpClient {
   private readonly imageBucket: TokenBucket;
   private prefetchedHomeHtml: string = '';
   private prefetchedHomeAt: number = 0;
+  private csrfToken: string = '';
   private readonly imageByteCache: Map<string, ArrayBuffer> = new Map<string, ArrayBuffer>();
   private imageCacheBytes: number = 0;
   private readonly inFlightBytes: Map<string, Promise<ArrayBuffer>> = new Map<string, Promise<ArrayBuffer>>();
@@ -129,6 +142,17 @@ export class BbsHttpClient {
     }
   }
 
+  peekPrefetchedHomeHtml(maxAgeMs: number = 30000): string {
+    if (this.prefetchedHomeHtml.length === 0) {
+      return '';
+    }
+    const age: number = Date.now() - this.prefetchedHomeAt;
+    if (age > maxAgeMs) {
+      return '';
+    }
+    return this.prefetchedHomeHtml;
+  }
+
   /**
    * Returns single-use /home HTML captured during cold-start auth verification so
    * TopTenView does not issue a duplicate network fetch on startup.
@@ -147,9 +171,21 @@ export class BbsHttpClient {
     return html;
   }
 
+  setCsrfToken(token: string): void {
+    const trimmed: string = token.trim();
+    if (trimmed.length > 0) {
+      this.csrfToken = trimmed;
+    }
+  }
+
+  hasCsrfToken(): boolean {
+    return this.csrfToken.length > 0;
+  }
+
   clearCaches(): void {
     this.prefetchedHomeHtml = '';
     this.prefetchedHomeAt = 0;
+    this.csrfToken = '';
     this.imageByteCache.clear();
     this.imageCacheBytes = 0;
   }
@@ -270,11 +306,12 @@ export class BbsHttpClient {
   /**
    * Verifies that current cookies genuinely access /home without redirecting to /login.
    * Needed because /login itself issues guest PHPSESSID + _Host-bbs_session cookies.
+   * Distinguishes explicit login redirect from transient network/offline errors.
    */
-  async verifyAuthenticatedHome(): Promise<boolean> {
+  async verifyAuthenticatedHome(): Promise<VerifySessionOutcome> {
     if (!this.cookieManager.hasCookies()) {
       this.cookieManager.markUnauthenticated();
-      return false;
+      return 'unauthenticated';
     }
     await this.gate.acquire();
     try {
@@ -291,16 +328,21 @@ export class BbsHttpClient {
           this.prefetchedHomeHtml = bodyStr;
           this.prefetchedHomeAt = Date.now();
         }
-      } else {
+        SafeLogger.info(`[AUTH] Verify /home: HTTP ${response.statusCode} final=${sanitizedFinal} authed=true`);
+        return 'authenticated';
+      }
+      if (sanitizedFinal.includes('/login')) {
         this.cookieManager.markUnauthenticated();
         this.prefetchedHomeHtml = '';
         this.prefetchedHomeAt = 0;
+        SafeLogger.info(`[AUTH] Verify /home: HTTP ${response.statusCode} final=${sanitizedFinal} authed=false`);
+        return 'unauthenticated';
       }
-      SafeLogger.info(`[AUTH] Verify /home: HTTP ${response.statusCode} final=${sanitizedFinal} authed=${isAuthed}`);
-      return isAuthed;
+      SafeLogger.warn(`[AUTH] Verify /home unexpected HTTP ${response.statusCode} final=${sanitizedFinal}`);
+      return 'network_error';
     } catch (err) {
       SafeLogger.warn(`[AUTH] Verify /home failed: ${String(err)}`);
-      return false;
+      return 'network_error';
     } finally {
       this.gate.release();
     }
@@ -499,6 +541,330 @@ export class BbsHttpClient {
     }
   }
 
+  private logM20List(label: string, items: string[]): void {
+    const chunkMax: number = 460;
+    let chunk: string = '';
+    for (let i = 0; i < items.length; i++) {
+      const nextItem: string = items[i];
+      if (chunk.length === 0) {
+        chunk = nextItem;
+      } else if (chunk.length + nextItem.length + 3 > chunkMax) {
+        SafeLogger.info(`[M20] ${label}: ${chunk}`);
+        chunk = nextItem;
+      } else {
+        chunk = `${chunk} | ${nextItem}`;
+      }
+    }
+    if (chunk.length > 0) {
+      SafeLogger.info(`[M20] ${label}: ${chunk}`);
+    } else {
+      SafeLogger.info(`[M20] ${label}: (none)`);
+    }
+  }
+
+  private async getStaticScript(url: string, maxBytes: number = 2 * 1024 * 1024): Promise<string> {
+    if (!HostAllowlist.isBbsCookieHost(url)) {
+      throw new AppError(AppErrorCode.HOST_NOT_ALLOWED, 'Only https://bbs.pku.edu.cn is allowed');
+    }
+    const rel: string = url.startsWith(PKU_BBS_ORIGIN) ? url.substring(PKU_BBS_ORIGIN.length) : '';
+    if (!rel.startsWith('/_nuxt/')) {
+      throw new AppError(AppErrorCode.HOST_NOT_ALLOWED, 'Only /_nuxt/ static scripts allowed');
+    }
+    await this.gate.acquire();
+    try {
+      await this.bucket.consume();
+      const req: rcp.Request = new rcp.Request(url, 'GET');
+      const response: rcp.Response = await this.session.fetch(req);
+      if (response.statusCode !== 200) {
+        throw new AppError(AppErrorCode.UNKNOWN, `Script HTTP ${response.statusCode}`, response.statusCode);
+      }
+      const byteLength: number = response.body ? response.body.byteLength : 0;
+      if (byteLength > maxBytes) {
+        SafeLogger.warn(`[M20] Skipping oversized script ${sanitizeUrlForLog(url)} bytes=${byteLength}`);
+        return '';
+      }
+      const bodyStr: string | null = response.toString();
+      return bodyStr !== null ? bodyStr : '';
+    } finally {
+      this.gate.release();
+    }
+  }
+
+  private logM20HtmlReport(report: M20HtmlContractReport): void {
+    const p: string = report.pageLabel.toUpperCase();
+    this.logM20List(`${p}_META_TOKENS`, report.metaTokenNames);
+    this.logM20List(`${p}_FORMS`, report.forms);
+    this.logM20List(`${p}_P1_ROUTES`, report.p1Routes);
+    this.logM20List(`${p}_CHUNKS`, report.nuxtChunks);
+    this.logM20List(`${p}_NUXT_KEYS`, report.nuxtKeys);
+    this.logM20List(`${p}_NUXT_SECTIONS`, report.nuxtSections);
+    for (let i = 0; i < report.skeletons.length; i++) {
+      SafeLogger.info(`[M20] ${p}_SKEL[${i}]: ${report.skeletons[i]}`);
+    }
+  }
+
+  /**
+   * Strictly GET-only Phase 2 M2.0 / M2.0b discovery spike.
+   * ZERO POST/PUT/DELETE/PATCH requests are ever issued.
+   * Logs redacted contract schemas only (no cookies, CSRF values, usernames, or post/mail text).
+   */
+  async runM20ReadOnlySpike(): Promise<string> {
+    SafeLogger.info('[M20] START read-only contract discovery M2.0b (GET only)');
+    const entryChunkSet: Set<string> = new Set<string>();
+    const homeChunkSet: Set<string> = new Set<string>();
+    const pageUniqueChunkSet: Set<string> = new Set<string>();
+    const allChunkSet: Set<string> = new Set<string>();
+    let pagesInspected: number = 0;
+    let firstTopicPath: string = '';
+    let firstMailPath: string = '';
+    let firstReplyPath: string = '';
+    let firstNewTopicPath: string = '/boards/CampusInfo/new';
+
+    const collectChunks = (rep: M20HtmlContractReport, isHome: boolean): void => {
+      for (let i = 0; i < rep.entryChunks.length; i++) {
+        entryChunkSet.add(rep.entryChunks[i]);
+      }
+      for (let i = 0; i < rep.nuxtChunks.length; i++) {
+        const c: string = rep.nuxtChunks[i];
+        allChunkSet.add(c);
+        if (isHome) {
+          homeChunkSet.add(c);
+        } else if (!homeChunkSet.has(c)) {
+          pageUniqueChunkSet.add(c);
+        }
+      }
+    };
+
+    const inspectPage = async (label: string, url: string, isHome: boolean = false): Promise<M20HtmlContractReport | null> => {
+      try {
+        const resp: BbsHtmlResponse = await this.getHtml(url);
+        const rep: M20HtmlContractReport = M20ContractInspector.inspectHtmlContracts(resp.html, label);
+        this.logM20HtmlReport(rep);
+        collectChunks(rep, isHome);
+        pagesInspected++;
+        return rep;
+      } catch (err) {
+        SafeLogger.warn(`[M20] Page ${label} failed: ${String(err)}`);
+        return null;
+      }
+    };
+
+    const homeRep: M20HtmlContractReport | null = await inspectPage('home', PKU_BBS_HOME_URL, true);
+    if (homeRep !== null) {
+      firstTopicPath = homeRep.firstTopicSamplePath;
+      firstMailPath = homeRep.firstMailSamplePath;
+    }
+
+    await inspectPage('favorites', `${PKU_BBS_ORIGIN}/favorites`);
+    const boardRep: M20HtmlContractReport | null = await inspectPage('board', `${PKU_BBS_ORIGIN}/boards/CampusInfo`);
+    if (boardRep !== null && boardRep.firstNewTopicSamplePath.length > 0) {
+      firstNewTopicPath = boardRep.firstNewTopicSamplePath;
+    }
+
+    if (firstTopicPath.length > 0) {
+      const topicUrl: string | null = HostAllowlist.resolveBbsRelativePath(PKU_BBS_ORIGIN, firstTopicPath);
+      if (topicUrl !== null) {
+        const topicRep: M20HtmlContractReport | null = await inspectPage('topic', topicUrl);
+        if (topicRep !== null && topicRep.firstReplySamplePath.length > 0) {
+          firstReplyPath = topicRep.firstReplySamplePath;
+        }
+      }
+    }
+    if (firstMailPath.length > 0) {
+      const mailUrl: string | null = HostAllowlist.resolveBbsRelativePath(PKU_BBS_ORIGIN, firstMailPath);
+      if (mailUrl !== null) {
+        await inspectPage('mail', mailUrl);
+      }
+    }
+    const newUrl: string | null = HostAllowlist.resolveBbsRelativePath(PKU_BBS_ORIGIN, firstNewTopicPath);
+    if (newUrl !== null) {
+      await inspectPage('new_topic', newUrl);
+    }
+    if (firstReplyPath.length > 0) {
+      const replyUrl: string | null = HostAllowlist.resolveBbsRelativePath(PKU_BBS_ORIGIN, firstReplyPath);
+      if (replyUrl !== null) {
+        await inspectPage('reply', replyUrl);
+      }
+    }
+
+    // Prioritize: (1) <script src> entry chunks, (2) page-unique chunks from new/reply/favorites/notifications/topic/board, (3) remaining
+    const MAX_SCAN_CHUNKS: number = 18;
+    const chunkList: string[] = [];
+    const seenChunk: Set<string> = new Set<string>();
+    const pushChunk = (c: string): void => {
+      if (chunkList.length < MAX_SCAN_CHUNKS && c.length > 0 && !seenChunk.has(c)) {
+        seenChunk.add(c);
+        chunkList.push(c);
+      }
+    };
+    entryChunkSet.forEach((c: string) => pushChunk(c));
+    pageUniqueChunkSet.forEach((c: string) => pushChunk(c));
+    allChunkSet.forEach((c: string) => pushChunk(c));
+
+    SafeLogger.info(
+      `[M20] CHUNK_PLAN entries=${entryChunkSet.size} pageUnique=${pageUniqueChunkSet.size} total=${allChunkSet.size} scanning=${chunkList.length}`
+    );
+
+    let chunksScanned: number = 0;
+    const allJsApis: Set<string> = new Set<string>();
+    const allJsClues: Set<string> = new Set<string>();
+
+    for (let i = 0; i < chunkList.length; i++) {
+      const chunkPath: string = chunkList[i];
+      const scriptUrl: string = `${PKU_BBS_ORIGIN}${chunkPath}`;
+      try {
+        const jsText: string = await this.getStaticScript(scriptUrl);
+        if (jsText.length === 0) {
+          continue;
+        }
+        chunksScanned++;
+        const jsRep: M20JsContractReport = M20ContractInspector.inspectJsBundleContracts(jsText, chunkPath);
+        if (jsRep.apiEndpoints.length > 0 || jsRep.writeClues.length > 0) {
+          SafeLogger.info(`[M20] JS_BUNDLE ${jsRep.bundlePath} size=${jsText.length} apis=${jsRep.apiEndpoints.length} clues=${jsRep.writeClues.length}`);
+        }
+        for (let j = 0; j < jsRep.apiEndpoints.length; j++) {
+          allJsApis.add(jsRep.apiEndpoints[j]);
+        }
+        for (let j = 0; j < jsRep.writeClues.length; j++) {
+          allJsClues.add(jsRep.writeClues[j]);
+        }
+      } catch (err) {
+        SafeLogger.warn(`[M20] Script ${chunkPath} failed: ${String(err)}`);
+      }
+    }
+
+    const apiArr: string[] = [];
+    allJsApis.forEach((a: string) => {
+      apiArr.push(a);
+    });
+    apiArr.sort();
+    const clueArr: string[] = [];
+    allJsClues.forEach((c: string) => {
+      clueArr.push(c);
+    });
+    clueArr.sort();
+
+    this.logM20List('JS_API', apiArr.slice(0, 100));
+    this.logM20List('JS_WRITE', clueArr.slice(0, 60));
+    const summary: string =
+      `GET-only M2.0b spike complete.\n` +
+      `Pages inspected: ${pagesInspected} | Chunks scanned: ${chunksScanned}/${allChunkSet.size}\n` +
+      `JS API endpoints: ${apiArr.length} | Write/CSRF clues: ${clueArr.length}\n` +
+      `New/Reply scanned: ${newUrl !== null ? 'yes' : 'no'}/${firstReplyPath.length > 0 ? 'yes' : 'no'} (see hilog [M20])`;
+    SafeLogger.info(
+      `[M20] DONE pages=${pagesInspected} chunks=${chunksScanned} apis=${apiArr.length} clues=${clueArr.length}`
+    );
+    return summary;
+  }
+
+  private extractSafeApiErrorMessage(bodyText: string, statusCode: number): string {
+    try {
+      if (bodyText.trim().startsWith('{')) {
+        const parsed: Record<string, Object | undefined> = JSON.parse(bodyText) as Record<string, Object | undefined>;
+        const msgRaw: Object | undefined = parsed['statusMessage'] !== undefined ? parsed['statusMessage'] : parsed['message'];
+        if (typeof msgRaw === 'string' && msgRaw.trim().length > 0) {
+          const clean: string = msgRaw.trim();
+          return clean.length > 120 ? clean.substring(0, 120) : clean;
+        }
+      }
+    } catch (_err) {
+      // Fallback to generic status error
+    }
+    return `HTTP ${statusCode}`;
+  }
+
+  /**
+   * Executes an authenticated JSON GET strictly scoped to https://bbs.pku.edu.cn.
+   * Respects concurrency semaphore & rate limiter; never logs cookies or private payloads.
+   */
+  async getJson(url: string): Promise<string> {
+    if (!HostAllowlist.isBbsCookieHost(url)) {
+      throw new AppError(AppErrorCode.HOST_NOT_ALLOWED, 'Only https://bbs.pku.edu.cn is allowed');
+    }
+    await this.gate.acquire();
+    try {
+      await this.bucket.consume();
+      const startMs: number = Date.now();
+      const headers: rcp.RequestHeaders = {
+        'accept': 'application/json'
+      };
+      const req: rcp.Request = new rcp.Request(url, 'GET', headers);
+      const response: rcp.Response = await this.session.fetch(req);
+      const durationMs: number = Date.now() - startMs;
+      const bodyStr: string | null = response.toString();
+      const bodyText: string = bodyStr !== null ? bodyStr : '';
+      SafeLogger.info(
+        `[HTTP] GET ${sanitizeUrlForLog(url)} status=${response.statusCode} ms=${durationMs}`
+      );
+      if (response.statusCode === 401) {
+        this.cookieManager.markUnauthenticated();
+        throw new AppError(AppErrorCode.SESSION_EXPIRED, 'Session expired', 401);
+      }
+      if (response.statusCode === 429) {
+        throw new AppError(AppErrorCode.RATE_LIMITED, 'Upstream rate limit reached', 429);
+      }
+      if (response.statusCode >= 500) {
+        throw new AppError(AppErrorCode.UPSTREAM_SERVER, this.extractSafeApiErrorMessage(bodyText, response.statusCode), response.statusCode);
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw new AppError(AppErrorCode.UNKNOWN, this.extractSafeApiErrorMessage(bodyText, response.statusCode), response.statusCode);
+      }
+      return bodyText;
+    } finally {
+      this.gate.release();
+    }
+  }
+
+  /**
+   * Executes an authenticated JSON POST strictly scoped to https://bbs.pku.edu.cn.
+   * ZERO automatic retries to prevent duplicate posts/actions.
+   * NEVER logs request payload, title, body, cookies, or CSRF token values.
+   */
+  async postJson(url: string, payloadJson: string): Promise<BbsJsonPostResponse> {
+    if (!HostAllowlist.isBbsCookieHost(url)) {
+      throw new AppError(AppErrorCode.HOST_NOT_ALLOWED, 'Only https://bbs.pku.edu.cn is allowed');
+    }
+    await this.gate.acquire();
+    try {
+      await this.bucket.consume();
+      const startMs: number = Date.now();
+      const headers: rcp.RequestHeaders = {
+        'content-type': 'application/json',
+        'accept': 'application/json'
+      };
+      if (this.csrfToken.length > 0) {
+        headers['x-csrf-token'] = this.csrfToken;
+      }
+      const req: rcp.Request = new rcp.Request(url, 'POST', headers, payloadJson);
+      const response: rcp.Response = await this.session.fetch(req);
+      const durationMs: number = Date.now() - startMs;
+      const bodyStr: string | null = response.toString();
+      const bodyText: string = bodyStr !== null ? bodyStr : '';
+      SafeLogger.info(
+        `[HTTP] POST ${sanitizeUrlForLog(url)} status=${response.statusCode} ms=${durationMs}`
+      );
+      if (response.statusCode === 401) {
+        this.cookieManager.markUnauthenticated();
+        throw new AppError(AppErrorCode.SESSION_EXPIRED, 'Session expired', 401);
+      }
+      if (response.statusCode === 429) {
+        throw new AppError(AppErrorCode.RATE_LIMITED, 'Upstream rate limit reached', 429);
+      }
+      if (response.statusCode >= 500) {
+        throw new AppError(AppErrorCode.UPSTREAM_SERVER, this.extractSafeApiErrorMessage(bodyText, response.statusCode), response.statusCode);
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw new AppError(AppErrorCode.UNKNOWN, this.extractSafeApiErrorMessage(bodyText, response.statusCode), response.statusCode);
+      }
+      return {
+        statusCode: response.statusCode,
+        bodyText: bodyText
+      };
+    } finally {
+      this.gate.release();
+    }
+  }
+
   close(): void {
     this.imageSession.close();
     this.session.close();
@@ -656,6 +1022,67 @@ export class UnauthenticatedHttpClient {
       durationMs: durationMs,
       cookieHeaderAttached: false
     };
+  }
+
+  /**
+   * Executes a cookie-free HTTPS GET strictly for free public translation endpoints.
+   * NEVER attaches PKU BBS cookies and NEVER logs query strings containing user text.
+   */
+  async getText(url: string): Promise<string> {
+    if (!url.toLowerCase().startsWith('https://')) {
+      throw new AppError(AppErrorCode.HOST_NOT_ALLOWED, 'Only HTTPS URLs are allowed');
+    }
+    const headers: rcp.RequestHeaders = {
+      'accept': 'application/json, text/plain, */*'
+    };
+    const startMs: number = Date.now();
+    const req: rcp.Request = new rcp.Request(url, 'GET', headers);
+    const response: rcp.Response = await this.session.fetch(req);
+    const durationMs: number = Date.now() - startMs;
+    SafeLogger.info(`[TRANS] GET ${sanitizeUrlForLog(url)} status=${response.statusCode} ms=${durationMs}`);
+    if (response.statusCode === 429) {
+      throw new AppError(AppErrorCode.RATE_LIMITED, 'Translation rate limited', 429);
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw new AppError(AppErrorCode.UPSTREAM_SERVER, `Translation HTTP ${response.statusCode}`, response.statusCode);
+    }
+    const bodyStr: string | null = response.toString();
+    return bodyStr !== null ? bodyStr : '';
+  }
+
+  /**
+   * Executes a cookie-free HTTPS JSON POST strictly for pluggable external translation services.
+   * NEVER attaches PKU BBS cookies and NEVER logs Authorization headers, API keys, or payloads.
+   */
+  async postJson(url: string, payloadJson: string, extraHeaders: Record<string, string>): Promise<string> {
+    if (!url.toLowerCase().startsWith('https://')) {
+      throw new AppError(AppErrorCode.HOST_NOT_ALLOWED, 'Only HTTPS URLs are allowed');
+    }
+    const headers: rcp.RequestHeaders = {
+      'content-type': 'application/json',
+      'accept': 'application/json'
+    };
+    const keys: string[] = Object.keys(extraHeaders);
+    for (let i = 0; i < keys.length; i++) {
+      const k: string = keys[i];
+      headers[k] = extraHeaders[k];
+    }
+    const startMs: number = Date.now();
+    const req: rcp.Request = new rcp.Request(url, 'POST', headers, payloadJson);
+    const response: rcp.Response = await this.session.fetch(req);
+    const durationMs: number = Date.now() - startMs;
+    SafeLogger.info(`[TRANS] POST ${sanitizeUrlForLog(url)} status=${response.statusCode} ms=${durationMs}`);
+    if (response.statusCode === 401 || response.statusCode === 403) {
+      throw new AppError(AppErrorCode.UNKNOWN, `Translation auth HTTP ${response.statusCode}`, response.statusCode);
+    }
+    if (response.statusCode === 429) {
+      throw new AppError(AppErrorCode.RATE_LIMITED, 'Translation rate limited', 429);
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw new AppError(AppErrorCode.UPSTREAM_SERVER, `Translation HTTP ${response.statusCode}`, response.statusCode);
+    }
+    const bodyStr: string | null = response.toString();
+    return bodyStr !== null ? bodyStr : '';
   }
 
   getSession(): rcp.Session {

@@ -1,0 +1,1392 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Unofficial PKU BBS HarmonyOS main module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "PKUBBS Reader (Unofficial) entry"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "PKUBBS Reader (Unofficial)"
+    },
+    {
+      "name": "unofficial_badge",
+      "value": "Unofficial Third-Party Client"
+    },
+    {
+      "name": "unofficial_banner_short",
+      "value": "Unofficial Client · Not affiliated with PKU or PKU BBS"
+    },
+    {
+      "name": "disclaimer_title",
+      "value": "Unofficial Client Notice"
+    },
+    {
+      "name": "disclaimer_body_affiliation",
+      "value": "This is an independent open-source third-party HarmonyOS client. It is not affiliated with, endorsed by, or maintained by Peking University or PKU BBS."
+    },
+    {
+      "name": "disclaimer_body_privacy",
+      "value": "Sign-in loads the official PKU BBS / PKU IAAA authentication flow directly inside an embedded WebView and manages host-scoped session cookies only. No plaintext passwords are ever collected, read, or stored."
+    },
+    {
+      "name": "disclaimer_body_license",
+      "value": "Licensed under MIT Open Source, with no ads and no third-party tracking telemetry."
+    },
+    {
+      "name": "disclaimer_accept_btn",
+      "value": "I Understand & Continue"
+    },
+    {
+      "name": "login_title",
+      "value": "Sign In via Official Web Page"
+    },
+    {
+      "name": "login_hint",
+      "value": "PKU BBS requires sign-in to read content. Complete IAAA authentication below, then tap \"Sync Cookies & Verify\"."
+    },
+    {
+      "name": "login_reload",
+      "value": "Reload"
+    },
+    {
+      "name": "login_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "login_sync_btn",
+      "value": "Sync Cookies & Verify"
+    },
+    {
+      "name": "login_enter_shell",
+      "value": "Enter Main App"
+    },
+    {
+      "name": "login_blocked_prefix",
+      "value": "Blocked non-allowlisted domain: "
+    },
+    {
+      "name": "login_cookie_status_prefix",
+      "value": "Detected cookies: "
+    },
+    {
+      "name": "login_no_cookie_yet",
+      "value": "No active session detected yet. Please complete PKU IAAA sign-in above."
+    },
+    {
+      "name": "login_verifying",
+      "value": "Verifying session..."
+    },
+    {
+      "name": "login_need_iaaa_tip",
+      "value": "Guest cookie detected, but /home still redirects to login. Please complete IAAA sign-in first."
+    },
+    {
+      "name": "login_current_url_prefix",
+      "value": "Current page: "
+    },
+    {
+      "name": "tab_topten",
+      "value": "Top 10"
+    },
+    {
+      "name": "tab_boards",
+      "value": "Boards"
+    },
+    {
+      "name": "tab_favorites",
+      "value": "Favorites"
+    },
+    {
+      "name": "tab_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "offline_banner",
+      "value": "Offline mode. Viewing cached content until connection returns."
+    },
+    {
+      "name": "home_placeholder_title",
+      "value": "Phase 0 Verification in Progress"
+    },
+    {
+      "name": "home_placeholder_desc",
+      "value": "Data adapters are connected only after verified Phase 0 spikes. No fabricated APIs."
+    },
+    {
+      "name": "boards_placeholder_title",
+      "value": "Board Directory (Pending M0.2)"
+    },
+    {
+      "name": "boards_placeholder_desc",
+      "value": "Awaiting verified authenticated board directory schema."
+    },
+    {
+      "name": "favorites_placeholder_title",
+      "value": "Local Favorites (Pending M1.4)"
+    },
+    {
+      "name": "favorites_placeholder_desc",
+      "value": "MVP persists favorites locally in ArkData RDB with zero server writes."
+    },
+    {
+      "name": "action_back",
+      "value": "Back"
+    },
+    {
+      "name": "action_refresh",
+      "value": "Refresh"
+    },
+    {
+      "name": "action_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "action_relogin",
+      "value": "Sign In Again"
+    },
+    {
+      "name": "status_loading",
+      "value": "Loading..."
+    },
+    {
+      "name": "status_updating_cache",
+      "value": "Refreshing in background..."
+    },
+    {
+      "name": "status_cooldown",
+      "value": "Please wait before refreshing"
+    },
+    {
+      "name": "error_session_expired",
+      "value": "Your session has expired. Please sign in again via PKU IAAA."
+    },
+    {
+      "name": "error_rate_limited",
+      "value": "Too many requests. Please try again shortly."
+    },
+    {
+      "name": "error_load_failed",
+      "value": "Failed to load. Check your connection and retry."
+    },
+    {
+      "name": "topten_section_title",
+      "value": "Today's Top 10"
+    },
+    {
+      "name": "topten_empty",
+      "value": "No Top 10 threads loaded yet. Tap refresh to retry."
+    },
+    {
+      "name": "topten_hot_boards_title",
+      "value": "Hot Boards"
+    },
+    {
+      "name": "topten_reply_suffix",
+      "value": " replies"
+    },
+    {
+      "name": "boards_search_placeholder",
+      "value": "Search board name or code"
+    },
+    {
+      "name": "boards_all_zones",
+      "value": "All Zones"
+    },
+    {
+      "name": "boards_empty",
+      "value": "No matching boards found"
+    },
+    {
+      "name": "boards_view_zone_hint",
+      "value": "View Zone"
+    },
+    {
+      "name": "boards_count_suffix",
+      "value": " boards"
+    },
+    {
+      "name": "board_pinned_badge",
+      "value": "Pinned"
+    },
+    {
+      "name": "board_threads_empty",
+      "value": "No threads in this board"
+    },
+    {
+      "name": "board_load_more",
+      "value": "Load Next Page"
+    },
+    {
+      "name": "board_loading_more",
+      "value": "Loading next page..."
+    },
+    {
+      "name": "board_no_more",
+      "value": "All visible pages loaded"
+    },
+    {
+      "name": "board_meta_online",
+      "value": "Online"
+    },
+    {
+      "name": "board_meta_articles",
+      "value": "Posts"
+    },
+    {
+      "name": "board_page_prefix",
+      "value": "Page "
+    },
+    {
+      "name": "board_page_sep",
+      "value": " / "
+    },
+    {
+      "name": "board_page_suffix",
+      "value": ""
+    },
+    {
+      "name": "thread_preview_title",
+      "value": "Thread Preview"
+    },
+    {
+      "name": "thread_preview_m14_title",
+      "value": "Full Floor Parser Pending M1.4"
+    },
+    {
+      "name": "thread_preview_m14_desc",
+      "value": "A redacted structural probe was written to hilog for parser verification."
+    },
+    {
+      "name": "thread_preview_path_label",
+      "value": "Path: "
+    },
+    {
+      "name": "thread_preview_author_label",
+      "value": "Author: "
+    },
+    {
+      "name": "thread_preview_unknown_author",
+      "value": "Unknown"
+    },
+    {
+      "name": "thread_preview_inspect_busy",
+      "value": "Running redacted structure probe (M0.2c)..."
+    },
+    {
+      "name": "thread_preview_inspect_done",
+      "value": "Structure probe written to hilog [M02]"
+    },
+    {
+      "name": "thread_detail_title",
+      "value": "Thread"
+    },
+    {
+      "name": "thread_op_badge",
+      "value": "OP"
+    },
+    {
+      "name": "thread_filter_all",
+      "value": "All Floors"
+    },
+    {
+      "name": "thread_filter_op",
+      "value": "OP Only"
+    },
+    {
+      "name": "thread_layout_flat",
+      "value": "Timeline"
+    },
+    {
+      "name": "thread_layout_tree",
+      "value": "Tree"
+    },
+    {
+      "name": "thread_layout_hint_flat",
+      "value": "Sorted chronologically"
+    },
+    {
+      "name": "thread_layout_hint_tree_prefix",
+      "value": "Tree view · "
+    },
+    {
+      "name": "thread_layout_hint_tree_nested_suffix",
+      "value": " nested replies grouped"
+    },
+    {
+      "name": "thread_layout_hint_tree_none",
+      "value": "All replies are direct responses to OP"
+    },
+    {
+      "name": "thread_reply_to_prefix",
+      "value": "Reply to "
+    },
+    {
+      "name": "thread_anonymous_author",
+      "value": "Anonymous"
+    },
+    {
+      "name": "thread_view_full_topic",
+      "value": "View Full Thread"
+    },
+    {
+      "name": "thread_floor_suffix",
+      "value": "F"
+    },
+    {
+      "name": "thread_floor_op_main",
+      "value": "OP"
+    },
+    {
+      "name": "thread_quote_label",
+      "value": "Quote"
+    },
+    {
+      "name": "thread_empty_floors",
+      "value": "No floors to display"
+    },
+    {
+      "name": "thread_no_op_floors",
+      "value": "No OP posts in loaded pages"
+    },
+    {
+      "name": "thread_load_more",
+      "value": "Load More Replies"
+    },
+    {
+      "name": "thread_loading_more",
+      "value": "Loading next page..."
+    },
+    {
+      "name": "thread_no_more_floors",
+      "value": "Reached the last page"
+    },
+    {
+      "name": "thread_image_loading",
+      "value": "Loading image..."
+    },
+    {
+      "name": "thread_image_tap_to_load",
+      "value": "Tap to load image"
+    },
+    {
+      "name": "thread_image_load_failed",
+      "value": "Image failed. Tap to retry."
+    },
+    {
+      "name": "thread_image_close",
+      "value": "Close image"
+    },
+    {
+      "name": "thread_open_web",
+      "value": "Open in Browser"
+    },
+    {
+      "name": "web_fallback_title",
+      "value": "Official Web View"
+    },
+    {
+      "name": "web_fallback_blocked",
+      "value": "Blocked non-BBS redirect: "
+    },
+    {
+      "name": "search_title",
+      "value": "Search"
+    },
+    {
+      "name": "search_placeholder",
+      "value": "Search board name, keyword, or cached thread"
+    },
+    {
+      "name": "search_tab_boards",
+      "value": "Boards"
+    },
+    {
+      "name": "search_tab_cached",
+      "value": "Read & Saved"
+    },
+    {
+      "name": "search_tab_web",
+      "value": "Web Search"
+    },
+    {
+      "name": "search_empty_prompt",
+      "value": "Enter a keyword to search local boards, history, and bookmarks."
+    },
+    {
+      "name": "search_no_results",
+      "value": "No local matches. Switch to \"Web Search\" to search online."
+    },
+    {
+      "name": "search_web_hint",
+      "value": "Tap a board or thread link on the web page to switch back to native view."
+    },
+    {
+      "name": "search_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "thread_single_post_hint",
+      "value": "Single-post view. Tap \"View Full Thread\" above to read all replies."
+    },
+    {
+      "name": "fav_action_add",
+      "value": "Favorite"
+    },
+    {
+      "name": "fav_action_remove",
+      "value": "Remove Favorite"
+    },
+    {
+      "name": "fav_tab_threads",
+      "value": "Saved Threads"
+    },
+    {
+      "name": "fav_tab_boards",
+      "value": "Saved Boards"
+    },
+    {
+      "name": "fav_empty_threads",
+      "value": "No saved threads yet. Tap the star icon in any thread."
+    },
+    {
+      "name": "fav_empty_boards",
+      "value": "No saved boards yet. Tap the star icon in any board."
+    },
+    {
+      "name": "fav_local_note",
+      "value": "Local favorites are stored on-device in ArkData RDB with zero server writes."
+    },
+    {
+      "name": "settings_open_diagnostics",
+      "value": "Phase 0 Diagnostics Console"
+    },
+    {
+      "name": "diag_title",
+      "value": "Phase 0 M0.1 Session & Cookie Diagnostics"
+    },
+    {
+      "name": "diag_privacy_note",
+      "value": "Privacy: Shows host/path (query stripped) and cookie names only. Values are never displayed or logged."
+    },
+    {
+      "name": "diag_cookie_names_label",
+      "value": "Cookie Names: "
+    },
+    {
+      "name": "diag_none",
+      "value": "(None)"
+    },
+    {
+      "name": "diag_nav_trail_label",
+      "value": "Safe Navigation Trail: "
+    },
+    {
+      "name": "diag_status_idle",
+      "value": "Ready · Tap any action to run a single polite probe"
+    },
+    {
+      "name": "diag_status_busy",
+      "value": "Running network probe..."
+    },
+    {
+      "name": "diag_login_redirect_warning",
+      "value": "Note: /home redirected to /login (guest cookie). Please sign in via Settings → WebView Login first."
+    },
+    {
+      "name": "diag_btn_probe",
+      "value": "1. Authenticated RCP Probe"
+    },
+    {
+      "name": "diag_btn_flush",
+      "value": "2. Flush Cookies to Disk"
+    },
+    {
+      "name": "diag_btn_logout",
+      "value": "3. Sign Out & Clear All Cookies"
+    },
+    {
+      "name": "diag_btn_unauth_probe",
+      "value": "4. Test Unauthenticated Signature (No Cookie)"
+    },
+    {
+      "name": "diag_btn_m02_home",
+      "value": "5. Run M0.2 Structure Probe (/home)"
+    },
+    {
+      "name": "diag_m02_running",
+      "value": "Analyzing redacted page structure..."
+    },
+    {
+      "name": "diag_m02_result_title",
+      "value": "M0.2 Redacted Structure Summary:"
+    },
+    {
+      "name": "diag_m02_follow_label",
+      "value": "Discovered Internal Routes:"
+    },
+    {
+      "name": "diag_unauth_result_title",
+      "value": "Unauthenticated Probe Result (Zero Cookie):"
+    },
+    {
+      "name": "diag_probe_running",
+      "value": "Sending probe request..."
+    },
+    {
+      "name": "diag_probe_result_title",
+      "value": "Latest RCP Probe Result (Redacted):"
+    },
+    {
+      "name": "diag_flush_done",
+      "value": "saveCookieAsync() triggered. Restart the app to verify persistence."
+    },
+    {
+      "name": "diag_logout_done",
+      "value": "All WebView and memory cookies cleared. Returned to signed-out state."
+    },
+    {
+      "name": "settings_title",
+      "value": "Settings"
+    },
+    {
+      "name": "settings_section_account",
+      "value": "Account & Session"
+    },
+    {
+      "name": "settings_auth_state_label",
+      "value": "Session status: "
+    },
+    {
+      "name": "settings_state_authed",
+      "value": "Session cookie active"
+    },
+    {
+      "name": "settings_state_expired",
+      "value": "Session may be expired"
+    },
+    {
+      "name": "settings_state_guest",
+      "value": "Signed out"
+    },
+    {
+      "name": "settings_open_login",
+      "value": "Open WebView Login"
+    },
+    {
+      "name": "settings_logout",
+      "value": "Sign Out & Clear Cookies"
+    },
+    {
+      "name": "settings_section_theme",
+      "value": "Appearance"
+    },
+    {
+      "name": "theme_system",
+      "value": "System"
+    },
+    {
+      "name": "theme_light",
+      "value": "Light"
+    },
+    {
+      "name": "theme_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "settings_section_font",
+      "value": "Reading Font Size"
+    },
+    {
+      "name": "settings_section_image_policy",
+      "value": "Image Auto-Load"
+    },
+    {
+      "name": "image_policy_always",
+      "value": "Always"
+    },
+    {
+      "name": "image_policy_wifi",
+      "value": "Wi-Fi Only"
+    },
+    {
+      "name": "image_policy_manual",
+      "value": "Manual"
+    },
+    {
+      "name": "settings_section_cache",
+      "value": "Cache & Storage"
+    },
+    {
+      "name": "settings_cache_clear",
+      "value": "Clear Reading & Image Cache"
+    },
+    {
+      "name": "settings_cache_cleared",
+      "value": "Local read & image caches cleared (login & favorites preserved)"
+    },
+    {
+      "name": "settings_cache_count_prefix",
+      "value": "Cached pages: "
+    },
+    {
+      "name": "font_small",
+      "value": "S"
+    },
+    {
+      "name": "font_default",
+      "value": "M"
+    },
+    {
+      "name": "font_large",
+      "value": "L"
+    },
+    {
+      "name": "font_xlarge",
+      "value": "XL"
+    },
+    {
+      "name": "font_preview_sample",
+      "value": "Font preview: Reading experience by Weiming Lake"
+    },
+    {
+      "name": "settings_section_about",
+      "value": "About & Legal"
+    },
+    {
+      "name": "about_bundle_label",
+      "value": "Bundle: io.github.vdmont.pkubbs_unofficial"
+    },
+    {
+      "name": "about_version_label",
+      "value": "Version: 1.0.0-mvp (Phase 3 M3.1)"
+    },
+    {
+      "name": "about_license_label",
+      "value": "License: MIT License"
+    },
+    {
+      "name": "about_i18n_note",
+      "value": "Languages: Simplified Chinese, English, Korean, Japanese + optional OpenAI-compatible translation."
+    },
+    {
+      "name": "about_breakpoint_label",
+      "value": "Current breakpoint: "
+    },
+    {
+      "name": "diag_btn_m20_spike",
+      "value": "6. Run M2.0 Read-Only Contract Probe"
+    },
+    {
+      "name": "diag_m20_result_title",
+      "value": "M2.0 Write/Favorite/Notification Contract Summary"
+    },
+    {
+      "name": "splash_checking_session",
+      "value": "Checking session..."
+    },
+    {
+      "name": "boards_indexing_prefix",
+      "value": "Indexing all zones ("
+    },
+    {
+      "name": "boards_indexing_sep",
+      "value": "/"
+    },
+    {
+      "name": "boards_indexing_suffix",
+      "value": ")..."
+    },
+    {
+      "name": "boards_search_all_zones_btn",
+      "value": "Search Across All Zones"
+    },
+    {
+      "name": "boards_indexed_count_prefix",
+      "value": "Indexed boards: "
+    },
+    {
+      "name": "login_close_reauth",
+      "value": "Close & Return"
+    },
+    {
+      "name": "fav_tab_server",
+      "value": "BBS Cloud"
+    },
+    {
+      "name": "fav_tab_local_threads",
+      "value": "Local Threads"
+    },
+    {
+      "name": "fav_tab_local_boards",
+      "value": "Local Boards"
+    },
+    {
+      "name": "fav_server_empty",
+      "value": "No server favorite boards found. Sign in and refresh."
+    },
+    {
+      "name": "fav_server_import_btn",
+      "value": "Import Local"
+    },
+    {
+      "name": "fav_server_imported_toast",
+      "value": "Imported BBS favorite boards locally"
+    },
+    {
+      "name": "fav_server_today_prefix",
+      "value": "Today "
+    },
+    {
+      "name": "fav_server_unread_badge",
+      "value": "New"
+    },
+    {
+      "name": "fav_server_readonly_badge",
+      "value": "Read-Only"
+    },
+    {
+      "name": "fav_server_note",
+      "value": "Tip: \"BBS Cloud\" syncs read-only from bbs.pku.edu.cn/favorites. Import locally for offline access."
+    },
+    {
+      "name": "notif_title",
+      "value": "Notifications"
+    },
+    {
+      "name": "notif_filter_all",
+      "value": "All"
+    },
+    {
+      "name": "notif_filter_unread",
+      "value": "Unread"
+    },
+    {
+      "name": "notif_empty",
+      "value": "No notifications yet"
+    },
+    {
+      "name": "notif_open_web",
+      "value": "Open Notifications in Browser"
+    },
+    {
+      "name": "notif_load_more",
+      "value": "Load More"
+    },
+    {
+      "name": "notif_loading_more",
+      "value": "Loading more..."
+    },
+    {
+      "name": "notif_no_more",
+      "value": "All notifications shown"
+    },
+    {
+      "name": "settings_open_notifications",
+      "value": "Notifications & Replies"
+    },
+    {
+      "name": "profile_verified_badge",
+      "value": "Verified"
+    },
+    {
+      "name": "profile_posts_prefix",
+      "value": "Posts "
+    },
+    {
+      "name": "profile_level_prefix",
+      "value": "Level "
+    },
+    {
+      "name": "profile_default_nickname",
+      "value": "PKU BBS User"
+    },
+    {
+      "name": "profile_load_hint",
+      "value": "Tap refresh to load profile summary"
+    },
+    {
+      "name": "board_sort_time",
+      "value": "Latest"
+    },
+    {
+      "name": "board_sort_hot",
+      "value": "Hot"
+    },
+    {
+      "name": "board_feed_continuous",
+      "value": "Continuous"
+    },
+    {
+      "name": "board_feed_paged",
+      "value": "Paged"
+    },
+    {
+      "name": "board_hot_warming",
+      "value": "Gathering recent hot threads..."
+    },
+    {
+      "name": "board_loaded_count_prefix",
+      "value": "Loaded "
+    },
+    {
+      "name": "board_loaded_count_suffix",
+      "value": " threads"
+    },
+    {
+      "name": "board_prev_page",
+      "value": "Previous"
+    },
+    {
+      "name": "board_next_page",
+      "value": "Next"
+    },
+    {
+      "name": "board_auto_loading",
+      "value": "Loading more threads..."
+    },
+    {
+      "name": "compose_title_new",
+      "value": "New Thread"
+    },
+    {
+      "name": "compose_title_reply",
+      "value": "Reply"
+    },
+    {
+      "name": "compose_preview_btn",
+      "value": "Preview"
+    },
+    {
+      "name": "compose_title_label",
+      "value": "Title"
+    },
+    {
+      "name": "compose_title_placeholder",
+      "value": "Enter title (max 24 CJK / 48 ASCII chars)"
+    },
+    {
+      "name": "compose_title_limit_suffix",
+      "value": " / 24 chars"
+    },
+    {
+      "name": "compose_title_too_long",
+      "value": "Title exceeds 24-character limit"
+    },
+    {
+      "name": "compose_body_placeholder",
+      "value": "Write your post (line breaks preserved and escaped)..."
+    },
+    {
+      "name": "compose_quote_toggle",
+      "value": "Quote this floor"
+    },
+    {
+      "name": "compose_notify_label",
+      "value": "Reply notifications"
+    },
+    {
+      "name": "compose_noreply_label",
+      "value": "Disable replies"
+    },
+    {
+      "name": "compose_anonymous_label",
+      "value": "Post anonymously"
+    },
+    {
+      "name": "compose_draft_saved",
+      "value": "Draft saved"
+    },
+    {
+      "name": "compose_draft_clear",
+      "value": "Clear Draft"
+    },
+    {
+      "name": "compose_rules_title",
+      "value": "PKU BBS Posting Reminder"
+    },
+    {
+      "name": "compose_rules_body",
+      "value": "Cross-posting to 5+ boards within a week is prohibited. Double-check before publishing — this client performs zero automatic POST retries."
+    },
+    {
+      "name": "compose_confirm_title",
+      "value": "Confirm Publish"
+    },
+    {
+      "name": "compose_confirm_warning",
+      "value": "Confirming sends one publish request to bbs.pku.edu.cn (0 auto-retries)."
+    },
+    {
+      "name": "compose_confirm_submit",
+      "value": "Publish"
+    },
+    {
+      "name": "compose_confirm_back",
+      "value": "Edit"
+    },
+    {
+      "name": "compose_publishing",
+      "value": "Publishing..."
+    },
+    {
+      "name": "compose_err_empty_title",
+      "value": "Please enter a title"
+    },
+    {
+      "name": "compose_err_empty_body",
+      "value": "Please enter body text"
+    },
+    {
+      "name": "compose_err_title_too_long",
+      "value": "Title cannot exceed 24 characters"
+    },
+    {
+      "name": "compose_err_publish_failed",
+      "value": "Publish failed (draft kept): "
+    },
+    {
+      "name": "board_compose_new",
+      "value": "New Thread"
+    },
+    {
+      "name": "thread_reply_btn",
+      "value": "Reply"
+    },
+    {
+      "name": "thread_write_reply_hint",
+      "value": "Write a reply..."
+    },
+    {
+      "name": "thread_reply_disabled",
+      "value": "Replies are disabled for this thread"
+    },
+    {
+      "name": "compose_opt_anonymous",
+      "value": "Anonymous"
+    },
+    {
+      "name": "compose_opt_noreply",
+      "value": "No Replies"
+    },
+    {
+      "name": "compose_opt_notify",
+      "value": "Notify Replies"
+    },
+    {
+      "name": "compose_opt_none",
+      "value": "Defaults"
+    },
+    {
+      "name": "floor_action_like",
+      "value": "Like"
+    },
+    {
+      "name": "floor_action_dislike",
+      "value": "Dislike"
+    },
+    {
+      "name": "floor_action_report",
+      "value": "Report"
+    },
+    {
+      "name": "floor_action_reply",
+      "value": "Reply"
+    },
+    {
+      "name": "floor_action_reprint",
+      "value": "Reprint"
+    },
+    {
+      "name": "floor_action_corpus",
+      "value": "Collect"
+    },
+    {
+      "name": "floor_action_close",
+      "value": "Close Menu"
+    },
+    {
+      "name": "floor_liked_toast",
+      "value": "Liked"
+    },
+    {
+      "name": "floor_disliked_toast",
+      "value": "Disliked"
+    },
+    {
+      "name": "floor_reaction_cleared",
+      "value": "Reaction cleared"
+    },
+    {
+      "name": "report_modal_title",
+      "value": "Report Floor"
+    },
+    {
+      "name": "report_note_placeholder",
+      "value": "Additional note (optional, max 200 chars)"
+    },
+    {
+      "name": "report_submit_btn",
+      "value": "Submit Report"
+    },
+    {
+      "name": "report_success_toast",
+      "value": "Report submitted"
+    },
+    {
+      "name": "report_repeated_toast",
+      "value": "You have already reported this floor"
+    },
+    {
+      "name": "report_loading_categories",
+      "value": "Loading report categories..."
+    },
+    {
+      "name": "reprint_modal_title",
+      "value": "Reprint Floor"
+    },
+    {
+      "name": "reprint_board_placeholder",
+      "value": "Target board name or slug"
+    },
+    {
+      "name": "reprint_submit_btn",
+      "value": "Confirm Reprint"
+    },
+    {
+      "name": "reprint_success_toast",
+      "value": "Reprinted successfully"
+    },
+    {
+      "name": "corpus_modal_title",
+      "value": "Add to Personal Corpus"
+    },
+    {
+      "name": "corpus_loading",
+      "value": "Loading corpus directories..."
+    },
+    {
+      "name": "corpus_empty",
+      "value": "No personal corpus found yet. Create one on the web first."
+    },
+    {
+      "name": "corpus_submit_btn",
+      "value": "Add"
+    },
+    {
+      "name": "corpus_success_toast",
+      "value": "Added to corpus"
+    },
+    {
+      "name": "action_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "action_submitting",
+      "value": "Submitting..."
+    },
+    {
+      "name": "thread_tap_floor_hint",
+      "value": "Tap any floor for actions"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "Language"
+    },
+    {
+      "name": "lang_system",
+      "value": "System"
+    },
+    {
+      "name": "lang_zh",
+      "value": "中文"
+    },
+    {
+      "name": "lang_en",
+      "value": "English"
+    },
+    {
+      "name": "lang_ko",
+      "value": "한국어"
+    },
+    {
+      "name": "lang_ja",
+      "value": "日本語"
+    },
+    {
+      "name": "lang_restart_hint",
+      "value": "Some screens update fully after restarting the app."
+    },
+    {
+      "name": "settings_section_translation",
+      "value": "Content Translation (OpenAI-Compatible)"
+    },
+    {
+      "name": "trans_enable_label",
+      "value": "Enable thread translation"
+    },
+    {
+      "name": "trans_target_label",
+      "value": "Target language"
+    },
+    {
+      "name": "trans_endpoint_label",
+      "value": "API Base URL"
+    },
+    {
+      "name": "trans_endpoint_placeholder",
+      "value": "https://api.openai.com/v1"
+    },
+    {
+      "name": "trans_model_label",
+      "value": "Model name"
+    },
+    {
+      "name": "trans_model_placeholder",
+      "value": "gpt-4o-mini"
+    },
+    {
+      "name": "trans_apikey_label",
+      "value": "API Key"
+    },
+    {
+      "name": "trans_apikey_placeholder",
+      "value": "Enter API Key (stored in system AssetStore)"
+    },
+    {
+      "name": "trans_apikey_saved",
+      "value": "API Key saved in system keystore"
+    },
+    {
+      "name": "trans_apikey_not_set",
+      "value": "API Key not set"
+    },
+    {
+      "name": "trans_save_btn",
+      "value": "Save Config"
+    },
+    {
+      "name": "trans_clear_key_btn",
+      "value": "Clear Key"
+    },
+    {
+      "name": "trans_saved_toast",
+      "value": "Translation config saved"
+    },
+    {
+      "name": "trans_cleared_toast",
+      "value": "API Key cleared"
+    },
+    {
+      "name": "trans_cache_count_prefix",
+      "value": "Cached translations: "
+    },
+    {
+      "name": "trans_cache_clear_btn",
+      "value": "Clear Translation Cache"
+    },
+    {
+      "name": "trans_cache_cleared",
+      "value": "Translation cache cleared"
+    },
+    {
+      "name": "trans_privacy_note",
+      "value": "Translation calls use a separate cookie-free client directly to your HTTPS endpoint. PKU BBS cookies are never sent."
+    },
+    {
+      "name": "thread_translate_btn",
+      "value": "Translate"
+    },
+    {
+      "name": "thread_translating",
+      "value": "Translating..."
+    },
+    {
+      "name": "thread_show_original",
+      "value": "Show Original"
+    },
+    {
+      "name": "thread_translated_badge",
+      "value": "Translated"
+    },
+    {
+      "name": "thread_translate_failed",
+      "value": "Translation failed. Check your API config."
+    },
+    {
+      "name": "trans_provider_label",
+      "value": "Translation Engine"
+    },
+    {
+      "name": "trans_provider_free",
+      "value": "Free Online (No Key)"
+    },
+    {
+      "name": "trans_provider_openai",
+      "value": "OpenAI-Compatible"
+    },
+    {
+      "name": "trans_free_ready_note",
+      "value": "Built-in free online translation (MyMemory public API, no key required, cached locally in RDB). Long posts are split automatically."
+    },
+    {
+      "name": "image_saved_toast",
+      "value": "Image saved to gallery"
+    },
+    {
+      "name": "image_save_failed",
+      "value": "Failed to save image"
+    },
+    {
+      "name": "image_share_btn",
+      "value": "Share image"
+    },
+    {
+      "name": "image_share_failed",
+      "value": "Failed to share image"
+    },
+    {
+      "name": "offline_save_btn",
+      "value": "Save offline"
+    },
+    {
+      "name": "offline_saving",
+      "value": "Saving..."
+    },
+    {
+      "name": "offline_saved_btn",
+      "value": "Saved"
+    },
+    {
+      "name": "offline_saved_toast",
+      "value": "Saved for offline reading"
+    },
+    {
+      "name": "offline_removed_toast",
+      "value": "Offline copy removed"
+    },
+    {
+      "name": "offline_viewing_banner",
+      "value": "Viewing offline copy · Tap refresh to update"
+    },
+    {
+      "name": "offline_empty_list",
+      "value": "No saved offline threads yet.\nOpen a thread and tap Save offline to read without network."
+    },
+    {
+      "name": "offline_local_note",
+      "value": "Offline copies store snapshots and downloaded images, kept safe from automatic cache cleanup."
+    },
+    {
+      "name": "jump_floor_btn",
+      "value": "Jump"
+    },
+    {
+      "name": "ascii_mono_btn",
+      "value": "Mono"
+    },
+    {
+      "name": "history_resume_prefix",
+      "value": "Resume at #"
+    },
+    {
+      "name": "history_resume_go",
+      "value": "Go"
+    },
+    {
+      "name": "history_clear_btn",
+      "value": "Clear history"
+    },
+    {
+      "name": "history_empty_list",
+      "value": "No reading history yet."
+    },
+    {
+      "name": "history_floor_prefix",
+      "value": "Last #"
+    },
+    {
+      "name": "history_local_note",
+      "value": "Reading history stays on this device (up to 200 recent threads)."
+    },
+    {
+      "name": "jump_modal_title",
+      "value": "Jump to Floor / Page"
+    },
+    {
+      "name": "jump_to_op",
+      "value": "Top / OP"
+    },
+    {
+      "name": "jump_to_bottom",
+      "value": "Bottom"
+    },
+    {
+      "name": "jump_floor_placeholder",
+      "value": "Floor number (e.g. 5)"
+    },
+    {
+      "name": "jump_go_btn",
+      "value": "Go"
+    },
+    {
+      "name": "jump_page_placeholder",
+      "value": "Page number"
+    },
+    {
+      "name": "jump_page_go_btn",
+      "value": "Load"
+    },
+    {
+      "name": "fav_tab_local",
+      "value": "Local"
+    },
+    {
+      "name": "fav_tab_offline",
+      "value": "Offline"
+    },
+    {
+      "name": "fav_tab_history",
+      "value": "History"
+    },
+    {
+      "name": "split_placeholder_title",
+      "value": "PKU BBS Reader"
+    },
+    {
+      "name": "split_placeholder_desc",
+      "value": "Select a board or thread on the left to start reading. Drag the divider to resize panes."
+    },
+    {
+      "name": "split_placeholder_shortcuts",
+      "value": "Ctrl+1–4 Tabs · Ctrl+F Search · Ctrl+R / F5 Refresh · Esc Back"
+    },
+    {
+      "name": "settings_shortcuts_section",
+      "value": "Keyboard Shortcuts (Tablet / PC)"
+    },
+    {
+      "name": "shortcut_tabs_label",
+      "value": "Switch Top Ten / Boards / Favorites / Settings"
+    },
+    {
+      "name": "shortcut_search_label",
+      "value": "Open search"
+    },
+    {
+      "name": "shortcut_refresh_label",
+      "value": "Refresh current list or thread"
+    },
+    {
+      "name": "shortcut_pages_label",
+      "value": "Previous / next page"
+    },
+    {
+      "name": "shortcut_back_label",
+      "value": "Close overlay or go back"
+    }
+  ]
+}

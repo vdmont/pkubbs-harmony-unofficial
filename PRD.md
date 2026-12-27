@@ -95,6 +95,7 @@
 | **P2 (Phase 3)** | HarmonyOS Pad, 2-in-1 & PC Adaptation | Enable `tablet` and `2in1` deviceTypes; `NavigationMode.Split` master-detail panes; keyboard shortcuts, mouse hover/wheel, multi-window resizing |
 | **P2 (Phase 3)** | HarmonyOS Service Cards | Home-screen `FormExtensionAbility` Top Ten card (reading app-cached snapshot safely, zero background scraping) |
 | **P2 (Phase 3)** | Power-Reader Polish | Jump-to-floor, ANSI color/art rendering (`[Needs Verification]`), image save/share, deep link handling for `bbs.pku.edu.cn` URLs |
+| **P2 (Phase 3)** | Rich Markdown-to-BBS-HTML Composer | Formatting toolbar & Markdown→BBS-HTML interpreter supporting bold, italic, underline, text/background colors, blockquotes, code blocks, LaTeX/math formulas (`TeX`/`Σ`), and inline image uploads (`POST /api/attachments`), modeled on PKU BBS's web rich editor |
 
 ---
 
@@ -170,6 +171,7 @@
 | **FR-11** | P1 | Support creating threads, replying to floors with quotes, draft auto-save, attachment upload (if feasible), server favorites sync, and unread notifications/mail check. | `[Needs Verification: write endpoints, CSRF, upload limits, mail API]` |
 | **FR-12** | P1 / P2 | Add English (`en_US`), Korean (`ko_KR`), and Japanese (`ja_JP`) UI localizations + pluggable content translation providers with local RDB cache and cookie isolation. | Deferred to later dev (ports ready in MVP) |
 | **FR-13** | P2 | Provide persistent offline thread saving, HarmonyOS Pad / 2-in-1 / PC adaptive split-pane + keyboard/mouse support, HarmonyOS Service Cards, and power-reader polish (ANSI art, jump-to-floor, deep links). | Ready (architecture ports in MVP) |
+| **FR-14** | P2 | Provide a rich Markdown-to-BBS-HTML composer with formatting toolbar supporting bold, italic, underline, text/background colors, blockquotes, code blocks, LaTeX/math formulas (`TeX`/`Σ`), and inline image uploads (`POST /api/attachments`). | Planned for Phase 3 (deferred from M2.2) |
 
 ---
 
