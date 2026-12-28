@@ -10,7 +10,13 @@ import {
   UserProfileSummary,
   sanitizeUrlForLog
 } from '@pkubbs/common_core';
-import { HostAllowlist, PKU_BBS_HOME_URL, PKU_BBS_ORIGIN, VerifySessionOutcome } from '@pkubbs/common_network';
+import {
+  HostAllowlist,
+  PKU_BBS_HOME_URL,
+  PKU_BBS_IAAA_REMEMBER_URL,
+  PKU_BBS_ORIGIN,
+  VerifySessionOutcome
+} from '@pkubbs/common_network';
 import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
 import { AppServices } from '../services/AppServices';
 
@@ -161,6 +167,31 @@ export struct LoginWebViewView {
           .fontColor($r('sys.color.font_secondary'))
           .lineHeight(DesignTokens.scaledFont(17, this.fontScale))
           .width('100%')
+
+        Button({ type: ButtonType.Capsule }) {
+          Row({ space: 6 }) {
+            SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+              .fontSize(15)
+              .fontColor([$r('sys.color.brand')])
+            Text($r('app.string.login_iaaa_remember_btn'))
+              .fontSize(DesignTokens.scaledFont(13, this.fontScale))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('sys.color.brand'))
+          }
+          .justifyContent(FlexAlign.Center)
+        }
+        .width('100%')
+        .height(36)
+        .backgroundColor($r('sys.color.comp_background_tertiary'))
+        .onClick(() => {
+          this.blockedHostNotice = '';
+          try {
+            this.webController.loadUrl(PKU_BBS_IAAA_REMEMBER_URL);
+          } catch (err) {
+            const bizErr = err as BusinessError;
+            SafeLogger.warn(`WebView load IAAA remember URL failed: code=${bizErr.code}`);
+          }
+        })
 
         Row({ space: DesignTokens.SPACE_XS }) {
           Text($r('app.string.login_current_url_prefix'))

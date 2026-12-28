@@ -46,7 +46,11 @@
     },
     {
       "name": "login_hint",
-      "value": "未名 BBS 仅限登录用户阅读内容。请在下方官方网页完成 IAAA 认证，随后点击“同步 Cookie 并验证”。"
+      "value": "未名 BBS 仅限登录用户阅读内容。建议使用下方“保持登录”快捷入口或在网页勾选“下次自动登录”后完成 IAAA 认证，避免数小时后自动掉线。"
+    },
+    {
+      "name": "login_iaaa_remember_btn",
+      "value": "IAAA 一键登录（保持登录状态）"
     },
     {
       "name": "login_reload",
@@ -1387,6 +1391,130 @@
     {
       "name": "shortcut_back_label",
       "value": "关闭弹窗或返回上一页"
+    },
+    {
+      "name": "widget_topten_display_name",
+      "value": "未名十大"
+    },
+    {
+      "name": "widget_topten_desc",
+      "value": "在桌面快速浏览未名 BBS 十大热门帖子（非官方，打开应用刷新）"
+    },
+    {
+      "name": "widget_topten_header",
+      "value": "未名十大"
+    },
+    {
+      "name": "widget_unofficial_tag",
+      "value": "非官方"
+    },
+    {
+      "name": "widget_empty_hint",
+      "value": "尚未同步十大热门快照"
+    },
+    {
+      "name": "widget_open_to_refresh",
+      "value": "打开应用刷新"
+    },
+    {
+      "name": "compose_tab_edit",
+      "value": "编辑"
+    },
+    {
+      "name": "compose_tab_preview",
+      "value": "预览"
+    },
+    {
+      "name": "compose_preview_empty",
+      "value": "暂无可预览的正文内容"
+    },
+    {
+      "name": "compose_fmt_bold",
+      "value": "B"
+    },
+    {
+      "name": "compose_fmt_italic",
+      "value": "I"
+    },
+    {
+      "name": "compose_fmt_underline",
+      "value": "U"
+    },
+    {
+      "name": "compose_fmt_strike",
+      "value": "S"
+    },
+    {
+      "name": "compose_fmt_color",
+      "value": "字色"
+    },
+    {
+      "name": "compose_fmt_bg",
+      "value": "底色"
+    },
+    {
+      "name": "compose_fmt_quote",
+      "value": "引用"
+    },
+    {
+      "name": "compose_fmt_code",
+      "value": "代码"
+    },
+    {
+      "name": "compose_fmt_math",
+      "value": "Σ"
+    },
+    {
+      "name": "compose_fmt_tex",
+      "value": "TeX"
+    },
+    {
+      "name": "compose_fmt_link",
+      "value": "链接"
+    },
+    {
+      "name": "compose_fmt_image",
+      "value": "图片"
+    },
+    {
+      "name": "compose_color_fg_title",
+      "value": "选择文字颜色（PKU BBS 16 色）"
+    },
+    {
+      "name": "compose_color_bg_title",
+      "value": "选择背景高亮色（PKU BBS 16 色）"
+    },
+    {
+      "name": "compose_uploading_media",
+      "value": "正在压缩并上传图片..."
+    },
+    {
+      "name": "compose_upload_failed",
+      "value": "图片上传失败，请稍后重试。"
+    },
+    {
+      "name": "compose_upload_limit_reached",
+      "value": "每帖最多上传 20 个附件。"
+    },
+    {
+      "name": "compose_upload_too_large",
+      "value": "压缩后仍超过 20 MB 上传限制。"
+    },
+    {
+      "name": "compose_attachments_title",
+      "value": "已上传附件"
+    },
+    {
+      "name": "compose_attachment_insert",
+      "value": "插入"
+    },
+    {
+      "name": "compose_attachment_remove",
+      "value": "移除附件"
+    },
+    {
+      "name": "compose_confirm_attachments_prefix",
+      "value": "附件数："
     }
   ]
 }

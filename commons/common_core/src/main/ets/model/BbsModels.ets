@@ -285,6 +285,16 @@ export interface ComposeDraftRecord {
   updatedAt: number;
 }
 
+export interface UploadedMediaAttachment {
+  id: number;
+  uploadId: string;
+  url: string;
+  filename: string;
+  isImage: boolean;
+  temporary: boolean;
+  sizeBytes: number;
+}
+
 export interface CreateTopicRequest {
   boardSlug: string;
   title: string;
@@ -293,6 +303,7 @@ export interface CreateTopicRequest {
   anonymous: boolean;
   noReply: boolean;
   submissionKey: string;
+  mediaIds?: number[];
 }
 
 export interface CreateReplyRequest {
@@ -304,6 +315,7 @@ export interface CreateReplyRequest {
   notifyReplies: boolean;
   anonymous: boolean;
   submissionKey: string;
+  mediaIds?: number[];
 }
 
 export interface PublishPostResult {

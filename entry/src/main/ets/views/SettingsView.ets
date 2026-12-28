@@ -30,6 +30,7 @@ import {
 } from '@pkubbs/common_core';
 import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
 import { AppServices } from '../services/AppServices';
+import { TopTenWidgetSnapshotStore } from '../services/TopTenWidgetSnapshotStore';
 import { AvatarImageView } from './AvatarImageView';
 
 @Component
@@ -247,6 +248,12 @@ export struct SettingsView {
   private async signOut(): Promise<void> {
     await AppServices.clearReadCache();
     await AppServices.draftsStore.clearAll();
+    try {
+      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await TopTenWidgetSnapshotStore.clearAndNotify(ctx);
+    } catch (_err) {
+      // Best-effort widget wipe
+    }
     await AppServices.cookieManager.clearAllCookies();
     await AppServices.preferencesStore.setHadVerifiedSession(false);
     AppServices.setUserProfile(null);

@@ -19,6 +19,7 @@ import {
   SessionStatus,
   ThreadDetailPage,
   ThreadSummary,
+  UploadedMediaAttachment,
   UserProfileSummary,
   sanitizeUrlForLog
 } from '@pkubbs/common_core';
@@ -40,6 +41,11 @@ import {
   ComposeFormatUtil,
   TITLE_MAX_WIDTH
 } from '../parser/ComposeFormatUtil';
+import {
+  HTML_MAX_BYTES,
+  MarkdownToBbsHtml,
+  MAX_UPLOAD_BYTES
+} from '../parser/MarkdownToBbsHtml';
 import { HomeFeedParser } from '../parser/HomeFeedParser';
 import { NotificationsParser } from '../parser/NotificationsParser';
 import { ServerFavoritesParser } from '../parser/ServerFavoritesParser';
@@ -307,11 +313,15 @@ export class PkuBbsRepository implements BbsRepository {
       throw new AppError(AppErrorCode.UNKNOWN, 'Body exceeds maximum length');
     }
     await this.ensureCsrfToken();
+    const html: string = MarkdownToBbsHtml.toHtml(safeBody);
+    if (html.length > HTML_MAX_BYTES) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Formatted body exceeds maximum HTML size');
+    }
     const url: string = `${PKU_BBS_ORIGIN}/api/boards/${encodeURIComponent(safeSlug)}/topics`;
     const payload: Record<string, Object> = {
       'title': safeTitle,
-      'html': ComposeFormatUtil.plainTextToBbsHtml(safeBody),
-      'mediaIds': [],
+      'html': html,
+      'mediaIds': req.mediaIds ?? [],
       'keepAttachmentIds': [],
       'signature': 'none',
       'notifyReplies': req.notifyReplies && !req.anonymous,
@@ -345,11 +355,15 @@ export class PkuBbsRepository implements BbsRepository {
       throw new AppError(AppErrorCode.UNKNOWN, 'Body exceeds maximum length');
     }
     await this.ensureCsrfToken();
+    const html: string = MarkdownToBbsHtml.toHtml(safeBody);
+    if (html.length > HTML_MAX_BYTES) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Formatted body exceeds maximum HTML size');
+    }
     const url: string = `${PKU_BBS_ORIGIN}/api/topics/${encodeURIComponent(safeTopicId)}/replies`;
     const payload: Record<string, Object> = {
       'title': safeTitle,
-      'html': ComposeFormatUtil.plainTextToBbsHtml(safeBody),
-      'mediaIds': [],
+      'html': html,
+      'mediaIds': req.mediaIds ?? [],
       'keepAttachmentIds': [],
       'signature': 'none',
       'notifyReplies': req.notifyReplies && !req.anonymous,
@@ -363,6 +377,69 @@ export class PkuBbsRepository implements BbsRepository {
     const resp: BbsJsonPostResponse = await this.httpClient.postJson(url, JSON.stringify(payload));
     this.threadDetailCache.clear();
     return { location: this.extractLocationFromResponse(resp.bodyText) };
+  }
+
+  /**
+   * Uploads an image/attachment via verified `POST /api/attachments` multipart FormData.
+   * ZERO automatic retries on POST.
+   */
+  async uploadAttachment(
+    targetJson: string,
+    filename: string,
+    contentType: string,
+    bytes: ArrayBuffer
+  ): Promise<UploadedMediaAttachment> {
+    if (bytes.byteLength <= 0 || bytes.byteLength > MAX_UPLOAD_BYTES) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Attachment size exceeds 20 MB limit');
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/attachments`;
+    const uploadKey: string = ComposeFormatUtil.generateSubmissionKey();
+    const resp: BbsJsonPostResponse = await this.httpClient.postMultipart(
+      url,
+      targetJson,
+      uploadKey,
+      filename,
+      contentType,
+      bytes
+    );
+    try {
+      const parsed: Record<string, Object | undefined> = JSON.parse(resp.bodyText) as Record<string, Object | undefined>;
+      const idRaw: Object | undefined = parsed['id'];
+      const idNum: number = typeof idRaw === 'number'
+        ? idRaw
+        : (typeof idRaw === 'string' && /^\d+$/.test(idRaw) ? parseInt(idRaw, 10) : 0);
+      if (idNum <= 0) {
+        throw new AppError(AppErrorCode.PARSE_ERROR, 'Missing attachment ID in upload response');
+      }
+      return {
+        id: idNum,
+        uploadId: typeof parsed['uploadId'] === 'string' ? (parsed['uploadId'] as string) : uploadKey,
+        url: typeof parsed['url'] === 'string' ? (parsed['url'] as string) : '',
+        filename: typeof parsed['filename'] === 'string' ? (parsed['filename'] as string) : filename,
+        isImage: parsed['isImage'] === true,
+        temporary: parsed['temporary'] !== false,
+        sizeBytes: bytes.byteLength
+      };
+    } catch (err) {
+      if (err instanceof AppError) {
+        throw err;
+      }
+      throw new AppError(AppErrorCode.PARSE_ERROR, 'Failed to parse attachment upload response');
+    }
+  }
+
+  /**
+   * Deletes an unpublished temporary attachment via verified `DELETE /api/attachments/uploads/<id>`.
+   * ZERO automatic retries.
+   */
+  async deleteTemporaryAttachment(attachmentId: number): Promise<void> {
+    if (attachmentId <= 0 || !Number.isInteger(attachmentId)) {
+      return;
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/attachments/uploads/${attachmentId}`;
+    await this.httpClient.deleteRequest(url);
   }
 
   /**

@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import {
   APP_STORAGE_AUTH_STATE,
   APP_STORAGE_BOARD_LOCALE_VERSION,
@@ -21,6 +22,7 @@ import {
 import { DesignTokens } from '@pkubbs/common_ui';
 import { CachedDataResult } from '@pkubbs/bbs_datasource';
 import { AppServices } from '../services/AppServices';
+import { TopTenWidgetSnapshotStore, WidgetThreadItem } from '../services/TopTenWidgetSnapshotStore';
 
 const REFRESH_COOLDOWN_MS: number = 3000;
 
@@ -55,8 +57,32 @@ export struct TopTenView {
     if (cached !== null) {
       this.topTen = cached.data.topTen;
       this.hotBoards = cached.data.hotBoards;
+      this.syncWidgetSnapshot(cached.data.topTen);
     }
     await this.loadHomeFeed(true, false);
+  }
+
+  private syncWidgetSnapshot(list: ThreadSummary[]): void {
+    if (list.length === 0) {
+      return;
+    }
+    try {
+      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const items: WidgetThreadItem[] = [];
+      const limit: number = Math.min(6, list.length);
+      for (let i = 0; i < limit; i++) {
+        const t: ThreadSummary = list[i];
+        items.push({
+          rank: t.rank ?? (i + 1),
+          title: t.title,
+          boardName: AppServices.boardLocaleService.localizeBoard(t.boardId, t.boardName, this.effectiveLang),
+          detailPath: t.detailPath
+        });
+      }
+      TopTenWidgetSnapshotStore.saveSnapshotAndNotify(ctx, items);
+    } catch (err) {
+      SafeLogger.warn(`Widget snapshot sync warning: ${String(err)}`);
+    }
   }
 
   private async loadHomeFeed(isInitial: boolean, forceRefresh: boolean): Promise<void> {
@@ -77,6 +103,7 @@ export struct TopTenView {
       const feed: HomeFeedData = await AppServices.bbsRepository.getHomeFeed(forceRefresh);
       this.topTen = feed.topTen;
       this.hotBoards = feed.hotBoards;
+      this.syncWidgetSnapshot(feed.topTen);
       // Keep unread count / profile fresh opportunistically without extra requests on startup
       if (AppServices.currentUserProfile === null) {
         const cachedProf = await AppServices.bbsRepository.getCachedUserProfile();

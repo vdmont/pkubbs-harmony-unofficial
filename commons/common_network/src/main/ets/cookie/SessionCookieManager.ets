@@ -14,6 +14,7 @@ import { HostAllowlist, PKU_BBS_ORIGIN } from '../security/HostAllowlist';
  */
 export class SessionCookieManager {
   private rawBbsCookieHeader: string = '';
+  private pendingFlushTimer: number = -1;
   private status: SessionStatus = {
     state: AuthState.UNAUTHENTICATED,
     cookieCount: 0,
@@ -103,6 +104,47 @@ export class SessionCookieManager {
   }
 
   /**
+   * Writes Set-Cookie headers received from https://bbs.pku.edu.cn RCP responses back into
+   * ArkWeb's cookie store (including HttpOnly cookies), then refreshes the in-memory header
+   * and schedules a coalesced disk flush. Never logs cookie values.
+   */
+  applySetCookieHeaders(setCookieLines: string[], origin: string = PKU_BBS_ORIGIN): number {
+    if (!HostAllowlist.isBbsCookieHost(origin) || setCookieLines.length === 0) {
+      return 0;
+    }
+    let applied: number = 0;
+    for (let i = 0; i < setCookieLines.length; i++) {
+      const line: string = setCookieLines[i].trim();
+      if (line.length === 0 || line.indexOf('=') <= 0) {
+        continue;
+      }
+      try {
+        webview.WebCookieManager.configCookieSync(origin, line, false, true);
+        applied++;
+      } catch (err) {
+        const bizErr = err as BusinessError;
+        SafeLogger.warn(`Failed to apply Set-Cookie update: code=${bizErr.code}`);
+      }
+    }
+    if (applied > 0) {
+      this.syncFromWebView(origin);
+      this.scheduleFlushToDisk();
+      SafeLogger.info(`Applied ${applied} Set-Cookie update(s); cookieCount=${this.status.cookieCount}`);
+    }
+    return applied;
+  }
+
+  private scheduleFlushToDisk(): void {
+    if (this.pendingFlushTimer !== -1) {
+      return;
+    }
+    this.pendingFlushTimer = setTimeout(() => {
+      this.pendingFlushTimer = -1;
+      this.flushToDisk();
+    }, 1500);
+  }
+
+  /**
    * Flushes ArkWeb cookies immediately to disk (instead of waiting for periodic ~30s flush).
    */
   async flushToDisk(): Promise<void> {
@@ -119,6 +161,10 @@ export class SessionCookieManager {
    * Full logout wipe: clears ArkWeb cookies, flushes disk, clears in-memory header, resets state.
    */
   async clearAllCookies(): Promise<void> {
+    if (this.pendingFlushTimer !== -1) {
+      clearTimeout(this.pendingFlushTimer);
+      this.pendingFlushTimer = -1;
+    }
     try {
       webview.WebCookieManager.clearAllCookiesSync();
       await webview.WebCookieManager.saveCookieAsync();

@@ -40,6 +40,149 @@ YYYY-MM-DD
 
 ---
 
+## 2026-12-28 — Session Persistence Fix (Option 1: Set-Cookie Writeback & Remember-Me IAAA Shortcut)
+
+### Date
+2026-12-28
+
+### Goal
+- Address the ~3–6 hour login expiry reported on physical device without introducing any client-side password handling or weakening cookie-domain isolation.
+
+### Completed
+- **Investigation findings (verified read-only):**
+  - Confirmed zero client-side session timers in app code; session invalidation only triggers on `/login` redirect or HTTP `401`.
+  - Confirmed PKU BBS's login page (`/login`, Nuxt chunks `CKwVUxbx.js`, `jYFMC0im.js`, `BHjj78ek.js`) defaults `remember` (`下次自动登录`) to `false`, causing `/auth/iaaa` to send `__Host-bbs_login_remember` with `Max-Age=0`; `/auth/iaaa?remember=1` sends `Max-Age=1200` for persistent login.
+  - Identified that `BbsHttpClient`'s RCP interceptor was not writing server `Set-Cookie` headers back into ArkWeb / `SessionCookieManager`.
+- **Client-side `Set-Cookie` writeback (`common_network`):**
+  - Added `PKU_BBS_IAAA_REMEMBER_URL` (`https://bbs.pku.edu.cn/auth/iaaa?remember=1`) and `HostAllowlist.isCookieDomainAllowedForBbs()` (allows host-only or exact `bbs.pku.edu.cn` / `.bbs.pku.edu.cn` only).
+  - Added `SessionCookieManager.applySetCookieHeaders()` using 4-arg `WebCookieManager.configCookieSync(origin, line, false, true)` (API 14+ for `HttpOnly` cookies), immediate `syncFromWebView()`, and a coalesced 1.5s `saveCookieAsync()` disk flush (cancelled cleanly on `clearAllCookies()`). Never logs cookie values.
+  - Added `serializeResponseCookieForBbs()` (enforcing RFC 6265bis `__Host-` / `__Secure-` rules) and `extractSetCookieLinesForBbs()` in `BbsHttpClient.ets`, wired into `BbsCookieAndRedactionInterceptor.intercept()`. Updated `extractResponseCookieNames()` to read all `Set-Cookie` array entries.
+- **Persistent IAAA login shortcut (`entry`):**
+  - Added a capsule button (`login_iaaa_remember_btn`) in `LoginWebViewView.ets` loading `PKU_BBS_IAAA_REMEMBER_URL` directly inside the allowlisted WebView, and updated `login_hint` across all 5 locales (`base`, `zh_CN`, `en_US`, `ko_KR`, `ja_JP` → `379` matched keys each).
+
+### Files changed
+- `commons/common_network/src/main/ets/security/HostAllowlist.ets`
+- `commons/common_network/Index.ets`
+- `commons/common_network/src/main/ets/cookie/SessionCookieManager.ets`
+- `commons/common_network/src/main/ets/client/BbsHttpClient.ets`
+- `entry/src/main/ets/views/LoginWebViewView.ets`
+- `entry/src/main/resources/{base,zh_CN,en_US,ko_KR,ja_JP}/element/string.json`
+- `DEVLOG.md`
+
+---
+
+## 2026-12-28 — Phase 3 M3.5: Rich Markdown-to-BBS-HTML Composer & Media Attachments
+
+### Date
+2026-12-28
+
+### Goal
+- Implement Phase 3 M3.5: formatting toolbar, Markdown→PKU-BBS-HTML serializer with exact TipTap-compatible tags (bold, italic, underline, strike, 16-color fg/bg, quotes, code blocks, inline math & display TeX, safe links/images), live native preview, and multipart image attachment upload/cleanup.
+
+### Completed
+- **GET-Only Editor Contract Verification (`docs/spikes/03-write-and-notifications-spike.md`):**
+  - Verified exact TipTap HTML serialization (`<code data-math="math|tex">`, `<span style="color|background-color: #RRGGBB">`, `/media/...` image regex), 16-color ANSI palette, `POST /api/attachments` FormData (`target`, `uploadKey`, `file`, `20 MB` / `4096 px` / `20` attachments), and `DELETE /api/attachments/uploads/<id>` from public Nuxt bundles (`CfgcJJPS.js`, `B_1BWyBz.js`, `DBbhaki0.js`, `BJSEZng8.js`, `ixsnlR9I.js`).
+- **Core Models & Markdown→BBS-HTML Serializer (`common_core`, `bbs_datasource`):**
+  - Added `UploadedMediaAttachment` and optional `mediaIds?: number[]` on `CreateTopicRequest` / `CreateReplyRequest`.
+  - Created `MarkdownToBbsHtml.ets` producing both a native ArkUI preview AST (`PreviewBlock`, `InlineStyleSpan`) and XSS-escaped PKU-BBS-compatible HTML. Rejects non-hex colors, `javascript:` links, unsafe code languages, and external `![alt](url)` image paths (fixed `!<a href=...>` fallback caught by transpiled unit test).
+- **Multipart Upload & Temp Cleanup (`common_network`, `bbs_datasource`):**
+  - Added `postMultipart()` and `deleteRequest()` on `BbsHttpClient` (`0` automatic retries, `origin` + `referer` + `x-csrf-token`, host-allowlisted, zero payload/cookie/CSRF logging).
+  - Updated `createTopic()` / `createReply()` to serialize via `MarkdownToBbsHtml.toHtml()` (checking `HTML_MAX_BYTES = 1048576`) and include `mediaIds`.
+  - Added `uploadAttachment()` and `deleteTemporaryAttachment()` to `PkuBbsRepository`.
+- **Upgraded `ComposePage.ets`:**
+  - Added **Edit / Preview** segmented toggle with native `Span`-based rich preview (reused inside the opaque **Confirm & Publish** modal).
+  - Added horizontal formatting toolbar (**B**, **I**, **U**, **S**, **Color**, **BG**, **Quote**, **Code**, **Σ**, **TeX**, **Link**, **Image**) with expandable 2-row 16-color ANSI swatch grid.
+  - Added `PhotoViewPicker` + magic-byte MIME detection + `ImageSource`/`ImagePacker` resize/compress (`<= 4096 px`, `<= 20 MB`) pipeline (all binary/native handles strictly local, never `@State`), uploaded attachments list with **Insert** / **Remove**, and multi-device polish (`maxReadWidthVp`, `BarState.Auto`, `HoverEffect.Highlight`, `Esc`).
+- **Localization, Tests & Verification:**
+  - Synced 25 new M3.5 string keys identically across all 5 locales (`378` matched keys each).
+  - `test_markdown_to_bbs_html.js` (transpiling real `.ets` via DevEco TypeScript compiler): `PASS` (9/9 test groups).
+  - `verify_mvp_release.js`: `PASS` (`139` files, `0` secrets, `76` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `0` `@State` binary/native proxies, `378` keys across `5` locales).
+  - `hvigorw.bat assembleHap`: `BUILD SUCCESSFUL in 21 s 599 ms`.
+
+### Technical decisions
+- **Strict GET-only contract verification:** Zero autonomous POST/DELETE requests sent to `bbs.pku.edu.cn`.
+- **Native ArkUI `Span` preview over embedded WebView:** Fast, zero-memory-overhead, Light/Dark adaptive preview matching the rest of the native client.
+- **No broad storage permissions:** Uses `PhotoViewPicker` for zero-permission image selection.
+
+### Problems / blockers
+- Physical phone connection status checked in final step; if disconnected, signed HAP is built and ready at `entry/build/default/outputs/default/entry-default-signed.hap`.
+
+### Next steps
+- User tests the rich toolbar, 16-color swatches, live preview, image picker/upload, and publishing manually on a designated test board.
+- Optional: commit & push M3.4 + M3.5 to `https://github.com/vdmont/pkubbs-harmony-unofficial.git` when ready.
+- Next milestone per `ROADMAP.md`: **M3.6 Release & Official Consultation Readiness**.
+
+### Files changed
+- `commons/common_core/src/main/ets/model/BbsModels.ets`, `Index.ets`
+- `commons/common_network/src/main/ets/client/BbsHttpClient.ets`
+- `data/bbs_datasource/src/main/ets/parser/MarkdownToBbsHtml.ets`, `repository/PkuBbsRepository.ets`, `Index.ets`
+- `entry/src/main/ets/views/ComposePage.ets`
+- `entry/src/main/resources/{base,zh_CN,en_US,ko_KR,ja_JP}/element/string.json` (`378` matched keys)
+- `docs/spikes/03-write-and-notifications-spike.md`, `ROADMAP.md`, `DEVLOG.md`
+
+### Open questions
+- None.
+
+---
+
+## 2026-12-27 — Phase 3 M3.4: HarmonyOS Service Cards (`@kit.FormKit`) & GitHub SHA-256 Push
+
+### Date
+2026-12-27
+
+### Goal
+- Push Phase 2 & Phase 3 M3.1–M3.3 to `https://github.com/vdmont/pkubbs-harmony-unofficial.git`.
+- Implement Phase 3 M3.4: HarmonyOS desktop Service Cards (`2*4` & `4*4`) backed by a shared local Top Ten snapshot with deep-link routing into `EntryAbility`.
+- Investigate `2in1` / `MatePad Edge` availability in DevEco Studio `26.0.1.450`.
+
+### Completed
+- **GitHub Repository Push (`origin main` + `v1.0.0-mvp`):**
+  - Secret-check passed (`verify_mvp_release.js`: `0` secrets).
+  - Diagnosed push error (`the receiving end does not support this repository's hash algorithm`): local `.git` was `sha1` while the empty GitHub remote advertised `object-format=sha256`.
+  - Migrated local `.git` cleanly to `sha256` using binary-safe Node `git fast-export --all | git fast-import` (backup preserved in conversation scratch), renamed branch to `main`, verified zero working-tree diffs, and pushed `main` + tag `v1.0.0-mvp` to GitHub.
+- **M3.4 HarmonyOS Service Cards (`@kit.FormKit`):**
+  - Created `TopTenWidgetSnapshotStore.ets` sharing non-sensitive Top Ten JSON snapshots (`widget_topten_snapshot.json`) and registered form IDs (`widget_form_ids.json`) across `EntryAbility` and `EntryFormAbility` via `fileIo` (UTF-8 encode/decode, guaranteed fd closing, flat scalar binding payload, stale form pruning on code `16501001`).
+  - Created `EntryFormAbility.ets` (`FormExtensionAbility`) handling `onAddForm`, `onUpdateForm`, `onFormEvent`, `onRemoveForm`, and `onAcquireFormState` with zero network requests inside the extension.
+  - Created FormRenderer-safe `TopTenCard.ets` (`2*4` shows top 3, `4*4` shows top 6, adaptive Light/Dark colors via `$r('app.color.*')`, unofficial tag, empty "Open to refresh" state, `postCardAction` `router` deep-linking).
+  - Added `entry/src/main/resources/base/profile/form_config.json` and registered `EntryFormAbility` under `extensionAbilities` in `entry/src/main/module.json5`.
+  - Updated `EntryAbility.captureDeepLink()` to parse and allowlist-validate `widgetDetailPath` from widget `router` params via `DeepLinkParser`.
+  - Wired `TopTenView` to refresh the snapshot on cached/live loads, and wired `SettingsView.signOut()` + `SpikeDiagnosticsView.logoutAndClear()` to clear the widget snapshot immediately on logout.
+- **Localization, Tests & Verification:**
+  - Synced 6 new widget string keys across all 5 locales (`353` matched keys each).
+  - `test_widget_snapshot.js`: `PASS` (empty, `2*4`, `4*4`).
+  - `verify_mvp_release.js`: `PASS` (`138` files, `0` secrets, `75` `.ets` files, `0` GPU triggers, `0` password inputs, `0` hardcoded Chinese, `0` `@State` binary/native proxies, `353` keys across `5` locales).
+  - `hvigorw.bat assembleHap`: `BUILD SUCCESSFUL in 12 s 353 ms`.
+  - Installed `entry-default-signed.hap` on `5MT0226127005615` (`install bundle successfully.`).
+- **`2in1` / `MatePad Edge` Investigation:**
+  - Verified via `Emulator.exe -screenProfileList -details` that `2in1` profiles list `MateBook Pro` and `2in1_Foldable` lists `MateBook Fold` / `MateBook Fold S`. `MatePad Edge` is not yet included as a built-in screen profile in DevEco Studio `26.0.1.450`. Foldables (`Mate X8` etc.) are separate from `2in1` (`phone_all_x86`).
+
+### Technical decisions
+- Kept `EntryFormAbility` inside `entry` so it shares `appContext.filesDir` directly with `EntryAbility` and avoids unnecessary HSP migration before AppGallery release.
+- Flattened `FormBindingData` keys (`t0Title`..`t5Path`) for reliable `@LocalStorageProp` binding in FormRenderer.
+
+### Problems / blockers
+- None.
+
+### Next steps
+- User pins the **未名十大** (`2*4` or `4*4`) Service Card on the phone Home screen to verify Light/Dark rendering, refresh sync, thread deep-link launch, and logout wipe.
+- Next milestone per `ROADMAP.md`: **M3.5 Rich Markdown-to-BBS-HTML Composer & Media Attachments**.
+
+### Files changed
+- `entry/src/main/ets/services/TopTenWidgetSnapshotStore.ets`
+- `entry/src/main/ets/entryformability/EntryFormAbility.ets`
+- `entry/src/main/ets/widget/pages/TopTenCard.ets`
+- `entry/src/main/resources/base/profile/form_config.json`
+- `entry/src/main/module.json5`
+- `entry/src/main/ets/entryability/EntryAbility.ets`
+- `entry/src/main/ets/views/TopTenView.ets`, `SettingsView.ets`, `SpikeDiagnosticsView.ets`
+- `entry/src/main/resources/{base,zh_CN,en_US,ko_KR,ja_JP}/element/string.json` (`353` matched keys)
+- `ROADMAP.md`, `DEVLOG.md`
+
+### Open questions
+- None.
+
+---
+
 ## 2026-12-27 — Phase 3 M3.3: HarmonyOS Pad, 2-in-1 & PC Adaptation
 
 ### Date

@@ -95,13 +95,41 @@ export default class EntryAbility extends UIAbility {
 
   private captureDeepLink(want: Want): void {
     const rawUri: string = want?.uri ?? '';
-    if (rawUri.length === 0) {
-      return;
+    if (rawUri.length > 0) {
+      const target: DeepLinkTarget | null = DeepLinkParser.parse(rawUri);
+      if (target !== null) {
+        AppStorage.setOrCreate(APP_STORAGE_PENDING_DEEP_LINK, JSON.stringify(target));
+        SafeLogger.info(`Deep link queued: kind=${target.kind}`);
+        return;
+      }
     }
-    const target: DeepLinkTarget | null = DeepLinkParser.parse(rawUri);
-    if (target !== null) {
-      AppStorage.setOrCreate(APP_STORAGE_PENDING_DEEP_LINK, JSON.stringify(target));
-      SafeLogger.info(`Deep link queued: kind=${target.kind}`);
+    const wantParams: Record<string, Object> = (want?.parameters ?? {}) as Record<string, Object>;
+    const rawWidgetParams: string = typeof wantParams['params'] === 'string' ? (wantParams['params'] as string) : '';
+    if (rawWidgetParams.length > 0) {
+      try {
+        const parsed = JSON.parse(rawWidgetParams) as Record<string, Object>;
+        const detailPath: string = typeof parsed['widgetDetailPath'] === 'string'
+          ? (parsed['widgetDetailPath'] as string)
+          : '';
+        if (detailPath.length > 0) {
+          const target: DeepLinkTarget | null = DeepLinkParser.parse(`https://bbs.pku.edu.cn${detailPath}`);
+          if (target !== null) {
+            const titleHint: string = typeof parsed['widgetTitle'] === 'string'
+              ? (parsed['widgetTitle'] as string)
+              : '';
+            const queued: DeepLinkTarget = {
+              kind: target.kind,
+              path: target.path,
+              slug: target.slug,
+              titleHint: titleHint
+            };
+            AppStorage.setOrCreate(APP_STORAGE_PENDING_DEEP_LINK, JSON.stringify(queued));
+            SafeLogger.info(`Widget deep link queued: kind=${target.kind}`);
+          }
+        }
+      } catch (err) {
+        SafeLogger.warn(`Widget deep link parse warning: ${String(err)}`);
+      }
     }
   }
 

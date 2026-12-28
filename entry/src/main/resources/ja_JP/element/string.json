@@ -46,7 +46,11 @@
     },
     {
       "name": "login_hint",
-      "value": "未名 BBS はログインユーザーのみ閲覧できます。下で IAAA 認証を完了し、「Cookie を同期して確認」をタップしてください。"
+      "value": "PKU BBS の閲覧にはログインが必要です。数時間後の再ログインを防ぐため、下の「ログイン状態を維持」IAAA ボタンまたはページ内の自動ログインをご利用ください。"
+    },
+    {
+      "name": "login_iaaa_remember_btn",
+      "value": "IAAA ログイン（ログイン状態を維持）"
     },
     {
       "name": "login_reload",
@@ -1387,6 +1391,130 @@
     {
       "name": "shortcut_back_label",
       "value": "オーバーレイを閉じる / 戻る"
+    },
+    {
+      "name": "widget_topten_display_name",
+      "value": "PKU BBS 人気10"
+    },
+    {
+      "name": "widget_topten_desc",
+      "value": "キャッシュされた PKU BBS 人気投稿を表示（非公式・アプリで更新）"
+    },
+    {
+      "name": "widget_topten_header",
+      "value": "人気 10"
+    },
+    {
+      "name": "widget_unofficial_tag",
+      "value": "非公式"
+    },
+    {
+      "name": "widget_empty_hint",
+      "value": "スナップショットがありません"
+    },
+    {
+      "name": "widget_open_to_refresh",
+      "value": "アプリを開いて更新"
+    },
+    {
+      "name": "compose_tab_edit",
+      "value": "編集"
+    },
+    {
+      "name": "compose_tab_preview",
+      "value": "プレビュー"
+    },
+    {
+      "name": "compose_preview_empty",
+      "value": "プレビューする内容がありません"
+    },
+    {
+      "name": "compose_fmt_bold",
+      "value": "B"
+    },
+    {
+      "name": "compose_fmt_italic",
+      "value": "I"
+    },
+    {
+      "name": "compose_fmt_underline",
+      "value": "U"
+    },
+    {
+      "name": "compose_fmt_strike",
+      "value": "S"
+    },
+    {
+      "name": "compose_fmt_color",
+      "value": "文字色"
+    },
+    {
+      "name": "compose_fmt_bg",
+      "value": "背景色"
+    },
+    {
+      "name": "compose_fmt_quote",
+      "value": "引用"
+    },
+    {
+      "name": "compose_fmt_code",
+      "value": "コード"
+    },
+    {
+      "name": "compose_fmt_math",
+      "value": "Σ"
+    },
+    {
+      "name": "compose_fmt_tex",
+      "value": "TeX"
+    },
+    {
+      "name": "compose_fmt_link",
+      "value": "リンク"
+    },
+    {
+      "name": "compose_fmt_image",
+      "value": "画像"
+    },
+    {
+      "name": "compose_color_fg_title",
+      "value": "文字色を選択（16色パレット）"
+    },
+    {
+      "name": "compose_color_bg_title",
+      "value": "背景色を選択（16色パレット）"
+    },
+    {
+      "name": "compose_uploading_media",
+      "value": "画像を圧縮してアップロード中..."
+    },
+    {
+      "name": "compose_upload_failed",
+      "value": "画像のアップロードに失敗しました。"
+    },
+    {
+      "name": "compose_upload_limit_reached",
+      "value": "1投稿あたり最大20個まで添付できます。"
+    },
+    {
+      "name": "compose_upload_too_large",
+      "value": "圧縮後も 20 MB の上限を超えています。"
+    },
+    {
+      "name": "compose_attachments_title",
+      "value": "アップロード済み添付ファイル"
+    },
+    {
+      "name": "compose_attachment_insert",
+      "value": "挿入"
+    },
+    {
+      "name": "compose_attachment_remove",
+      "value": "添付を削除"
+    },
+    {
+      "name": "compose_confirm_attachments_prefix",
+      "value": "添付数: "
     }
   ]
 }

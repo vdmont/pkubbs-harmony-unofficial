@@ -67,7 +67,23 @@ Inspected strictly via **GET-only** requests on public frontend Nuxt chunks (zer
 
 ---
 
-## 5. Remaining Optional Future Items
-- Attachment upload UI in `ComposePage` (`POST /api/attachments` multipart) — kept out of initial M2.2 text-first composer to keep changes small and safe.
+## 5. Verified Rich TipTap HTML & Media Attachment Contracts (`CfgcJJPS.js`, `B_1BWyBz.js`, `DBbhaki0.js`, `BJSEZng8.js`, `ixsnlR9I.js`)
+
+Inspected strictly via **GET-only** requests on public frontend Nuxt bundles (2026-12-28):
+
+- **Color Palette (16 colors — ANSI primary + bright):**
+  - Primary: `#000000`, `#c00000`, `#00c000`, `#c0c000`, `#0000c0`, `#c000c0`, `#00c0c0`, `#c0c0c0`
+  - Bright: `#404040`, `#ff4040`, `#40ff40`, `#ffff40`, `#4040ff`, `#ff40ff`, `#40ffff`, `#fefefe`
+- **Verified TipTap HTML Serialization:**
+  - Inline styles: `<strong>`, `<em>`, `<u>`, `<s>`, `<code>`, `<span style="color: #RRGGBB">`, `<span style="background-color: #RRGGBB">`, `<a href="...">` (`https?://` or `/`)
+  - Blocks: `<blockquote><p>...</p></blockquote>`, `<pre><code class="language-...">...</code></pre>` (lang `/^[a-zA-Z0-9_+-]{1,30}$/`), `<p><br></p>`
+  - Math/LaTeX (`El.renderHTML`): inline `<code data-math="math">...</code>`, display `<p><code data-math="tex">...</code></p>`
+  - Inline images: `<img src="..." alt="...">` restricted to `/^\/media\/(?:attachments\/[1-9]\d*|uploads\/[1-9]\d*|highlights\/[1-9]\d*\/[1-9]\d*)$/`
+- **Attachment Upload & Cleanup:**
+  - Upload: `POST /api/attachments` (`FormData`: `target` JSON string `{ kind: 'topic', boardSlug }` or `{ kind: 'reply', topicId }`, `uploadKey`, `file`), allowed MIME: `image/png`, `image/jpeg`, `image/gif`; limits: `20` attachments/post, `20 MB` (`20971520` bytes), max side `4096 px`.
+  - Delete temp upload: `DELETE /api/attachments/uploads/<id>`.
+  - Submit links temporary uploads via `mediaIds: number[]` in `PostForm`.
+
+## 6. Remaining Optional Future Items
 - Post revision/edit UI (`POST /api/posts/<postId>/revisions`).
-- Live publish test on a designated test board (performed manually by the user).
+- Live publish & attachment upload test on a designated test board (performed manually by the user).

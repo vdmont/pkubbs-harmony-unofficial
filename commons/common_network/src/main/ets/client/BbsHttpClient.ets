@@ -33,6 +33,103 @@ export interface BbsJsonPostResponse {
   bodyText: string;
 }
 
+/**
+ * Serializes a parsed RCP ResponseCookie into an RFC 6265 Set-Cookie string safe for
+ * writing back into ArkWeb for https://bbs.pku.edu.cn. Enforces __Host- / __Secure- rules
+ * and rejects cookies scoped outside bbs.pku.edu.cn. Never log the returned string.
+ */
+export function serializeResponseCookieForBbs(cookie: rcp.ResponseCookie): string {
+  const name: string = cookie.name.trim();
+  if (name.length === 0) {
+    return '';
+  }
+  if (!HostAllowlist.isCookieDomainAllowedForBbs(cookie.domain)) {
+    return '';
+  }
+  const lowerName: string = name.toLowerCase();
+  const isHostPrefix: boolean = lowerName.startsWith('__host-');
+  const isSecurePrefix: boolean = lowerName.startsWith('__secure-');
+  const value: string = cookie.value !== undefined ? cookie.value : '';
+  const parts: string[] = [`${name}=${value}`];
+
+  if (cookie.path !== undefined && cookie.path.trim().length > 0) {
+    parts.push(`Path=${cookie.path.trim()}`);
+  } else if (isHostPrefix) {
+    parts.push('Path=/');
+  }
+
+  if (!isHostPrefix && cookie.domain !== undefined && cookie.domain.trim().length > 0) {
+    parts.push(`Domain=${cookie.domain.trim()}`);
+  }
+
+  if (cookie.maxAge !== undefined) {
+    parts.push(`Max-Age=${cookie.maxAge}`);
+  } else if (cookie.expires !== undefined && cookie.expires.trim().length > 0) {
+    parts.push(`Expires=${cookie.expires.trim()}`);
+  }
+
+  if (cookie.isSecure === true || isHostPrefix || isSecurePrefix) {
+    parts.push('Secure');
+  }
+  if (cookie.httpOnly === true) {
+    parts.push('HttpOnly');
+  }
+  if (cookie.sameSite !== undefined && cookie.sameSite.trim().length > 0) {
+    parts.push(`SameSite=${cookie.sameSite.trim()}`);
+  }
+
+  return parts.join('; ');
+}
+
+function readSetCookieHeaderRaw(headers: rcp.ResponseHeaders): string | string[] | undefined {
+  const entries: Array<[string, string | string[] | undefined]> = Object.entries(headers);
+  for (let i = 0; i < entries.length; i++) {
+    const entry: [string, string | string[] | undefined] = entries[i];
+    if (entry[0].toLowerCase() === 'set-cookie') {
+      return entry[1];
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Extracts all Set-Cookie header lines from an RCP response for writeback to ArkWeb.
+ * Avoids comma-splitting folded header strings when response.cookies holds parsed entries.
+ */
+export function extractSetCookieLinesForBbs(response: rcp.Response): string[] {
+  const rawHeader: string | string[] | undefined = readSetCookieHeaderRaw(response.headers);
+  if (Array.isArray(rawHeader)) {
+    const collected: string[] = [];
+    for (let i = 0; i < rawHeader.length; i++) {
+      const trimmed: string = rawHeader[i].trim();
+      if (trimmed.length > 0) {
+        collected.push(trimmed);
+      }
+    }
+    if (collected.length > 0) {
+      return collected;
+    }
+  } else if (typeof rawHeader === 'string' && rawHeader.trim().length > 0) {
+    if (response.cookies === undefined || response.cookies.length <= 1) {
+      return [rawHeader.trim()];
+    }
+  }
+
+  const parsedCookies: rcp.ResponseCookie[] | undefined = response.cookies;
+  if (parsedCookies !== undefined && parsedCookies.length > 0) {
+    const serialized: string[] = [];
+    for (let i = 0; i < parsedCookies.length; i++) {
+      const line: string = serializeResponseCookieForBbs(parsedCookies[i]);
+      if (line.length > 0) {
+        serialized.push(line);
+      }
+    }
+    return serialized;
+  }
+
+  return [];
+}
+
 class BbsCookieAndRedactionInterceptor implements rcp.Interceptor {
   private readonly cookieManager: SessionCookieManager;
 
@@ -56,6 +153,12 @@ class BbsCookieAndRedactionInterceptor implements rcp.Interceptor {
     SafeLogger.debug(`RCP ${context.request.method} ${sanitizeUrlForLog(targetUrl)} cookieAttached=${cookieHeader.length > 0}`);
     const response: rcp.Response = await next.handle(context);
     const effective: string = response.effectiveUrl ? response.effectiveUrl.toString() : targetUrl;
+    if (HostAllowlist.isBbsCookieHost(effective)) {
+      const setCookieLines: string[] = extractSetCookieLinesForBbs(response);
+      if (setCookieLines.length > 0) {
+        this.cookieManager.applySetCookieHeaders(setCookieLines, PKU_BBS_ORIGIN);
+      }
+    }
     SafeLogger.debug(`RCP RESP ${response.statusCode} ${sanitizeUrlForLog(effective)}`);
     return response;
   }
@@ -230,9 +333,9 @@ export class BbsHttpClient {
         }
       }
     }
-    const headerVal: string = this.readHeaderValue(response.headers, 'set-cookie');
-    if (headerVal.length > 0) {
-      const headerNames: string[] = HostAllowlist.extractSetCookieNames(headerVal);
+    const rawHeader: string | string[] | undefined = readSetCookieHeaderRaw(response.headers);
+    if (rawHeader !== undefined) {
+      const headerNames: string[] = HostAllowlist.extractSetCookieNames(rawHeader);
       for (let i = 0; i < headerNames.length; i++) {
         seen.add(headerNames[i]);
       }
@@ -860,6 +963,115 @@ export class BbsHttpClient {
         statusCode: response.statusCode,
         bodyText: bodyText
       };
+    } finally {
+      this.gate.release();
+    }
+  }
+
+  /**
+   * Executes an authenticated multipart/form-data POST strictly scoped to https://bbs.pku.edu.cn.
+   * ZERO automatic retries to prevent duplicate uploads.
+   * NEVER logs file bytes, cookies, or CSRF token values.
+   */
+  async postMultipart(
+    url: string,
+    targetJson: string,
+    uploadKey: string,
+    remoteFileName: string,
+    contentType: string,
+    fileBytes: ArrayBuffer
+  ): Promise<BbsJsonPostResponse> {
+    if (!HostAllowlist.isBbsCookieHost(url)) {
+      throw new AppError(AppErrorCode.HOST_NOT_ALLOWED, 'Only https://bbs.pku.edu.cn is allowed');
+    }
+    await this.gate.acquire();
+    try {
+      await this.bucket.consume();
+      const startMs: number = Date.now();
+      const headers: rcp.RequestHeaders = {
+        'accept': 'application/json, text/plain, */*',
+        'origin': PKU_BBS_ORIGIN,
+        'referer': PKU_BBS_HOME_URL
+      };
+      if (this.csrfToken.length > 0) {
+        headers['x-csrf-token'] = this.csrfToken;
+      }
+      const formFields: rcp.MultipartFormFields = {
+        'target': targetJson,
+        'uploadKey': uploadKey,
+        'file': {
+          remoteFileName: remoteFileName,
+          contentType: contentType,
+          contentOrPath: { content: fileBytes }
+        }
+      };
+      const form: rcp.MultipartForm = new rcp.MultipartForm(formFields);
+      const req: rcp.Request = new rcp.Request(url, 'POST', headers, form);
+      const response: rcp.Response = await this.session.fetch(req);
+      const durationMs: number = Date.now() - startMs;
+      const bodyStr: string | null = response.toString();
+      const bodyText: string = bodyStr !== null ? bodyStr : '';
+      SafeLogger.info(
+        `[HTTP] POST-MULTIPART ${sanitizeUrlForLog(url)} status=${response.statusCode} bytes=${fileBytes.byteLength} ms=${durationMs}`
+      );
+      if (response.statusCode === 401) {
+        this.cookieManager.markUnauthenticated();
+        throw new AppError(AppErrorCode.SESSION_EXPIRED, 'Session expired', 401);
+      }
+      if (response.statusCode === 429) {
+        throw new AppError(AppErrorCode.RATE_LIMITED, 'Upstream rate limit reached', 429);
+      }
+      if (response.statusCode >= 500) {
+        throw new AppError(AppErrorCode.UPSTREAM_SERVER, this.extractSafeApiErrorMessage(bodyText, response.statusCode), response.statusCode);
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw new AppError(AppErrorCode.UNKNOWN, this.extractSafeApiErrorMessage(bodyText, response.statusCode), response.statusCode);
+      }
+      return {
+        statusCode: response.statusCode,
+        bodyText: bodyText
+      };
+    } finally {
+      this.gate.release();
+    }
+  }
+
+  /**
+   * Executes an authenticated DELETE strictly scoped to https://bbs.pku.edu.cn.
+   * ZERO automatic retries; never logs cookies or CSRF token values.
+   */
+  async deleteRequest(url: string): Promise<void> {
+    if (!HostAllowlist.isBbsCookieHost(url)) {
+      throw new AppError(AppErrorCode.HOST_NOT_ALLOWED, 'Only https://bbs.pku.edu.cn is allowed');
+    }
+    await this.gate.acquire();
+    try {
+      await this.bucket.consume();
+      const startMs: number = Date.now();
+      const headers: rcp.RequestHeaders = {
+        'accept': 'application/json, text/plain, */*',
+        'origin': PKU_BBS_ORIGIN,
+        'referer': PKU_BBS_HOME_URL
+      };
+      if (this.csrfToken.length > 0) {
+        headers['x-csrf-token'] = this.csrfToken;
+      }
+      const req: rcp.Request = new rcp.Request(url, 'DELETE', headers);
+      const response: rcp.Response = await this.session.fetch(req);
+      const durationMs: number = Date.now() - startMs;
+      SafeLogger.info(
+        `[HTTP] DELETE ${sanitizeUrlForLog(url)} status=${response.statusCode} ms=${durationMs}`
+      );
+      if (response.statusCode === 401) {
+        this.cookieManager.markUnauthenticated();
+        throw new AppError(AppErrorCode.SESSION_EXPIRED, 'Session expired', 401);
+      }
+      if (response.statusCode === 429) {
+        throw new AppError(AppErrorCode.RATE_LIMITED, 'Upstream rate limit reached', 429);
+      }
+      if (response.statusCode >= 500) {
+        throw new AppError(AppErrorCode.UPSTREAM_SERVER, `HTTP ${response.statusCode}`, response.statusCode);
+      }
     } finally {
       this.gate.release();
     }

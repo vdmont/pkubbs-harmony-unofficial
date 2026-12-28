@@ -46,7 +46,11 @@
     },
     {
       "name": "login_hint",
-      "value": "미명 BBS는 로그인한 사용자만 열람할 수 있습니다. 아래에서 IAAA 인증을 마친 뒤 \"쿠키 동기화 및 확인\"을 눌러 주세요."
+      "value": "PKU BBS는 로그인 후 열람할 수 있습니다. 몇 시간 후 재로그인을 방지하려면 아래 '로그인 상태 유지' IAAA 버튼 또는 웹페이지의 자동 로그인을 사용해 주세요."
+    },
+    {
+      "name": "login_iaaa_remember_btn",
+      "value": "IAAA 로그인 (로그인 상태 유지)"
     },
     {
       "name": "login_reload",
@@ -1387,6 +1391,130 @@
     {
       "name": "shortcut_back_label",
       "value": "창 닫기 또는 뒤로 가기"
+    },
+    {
+      "name": "widget_topten_display_name",
+      "value": "PKU BBS 인기글"
+    },
+    {
+      "name": "widget_topten_desc",
+      "value": "캐시된 PKU BBS 인기 게시글 보기 (비공식, 앱에서 새로고침)"
+    },
+    {
+      "name": "widget_topten_header",
+      "value": "인기 10"
+    },
+    {
+      "name": "widget_unofficial_tag",
+      "value": "비공식"
+    },
+    {
+      "name": "widget_empty_hint",
+      "value": "동기화된 인기글이 없습니다"
+    },
+    {
+      "name": "widget_open_to_refresh",
+      "value": "앱에서 새로고침"
+    },
+    {
+      "name": "compose_tab_edit",
+      "value": "편집"
+    },
+    {
+      "name": "compose_tab_preview",
+      "value": "미리보기"
+    },
+    {
+      "name": "compose_preview_empty",
+      "value": "미리볼 내용이 없습니다"
+    },
+    {
+      "name": "compose_fmt_bold",
+      "value": "B"
+    },
+    {
+      "name": "compose_fmt_italic",
+      "value": "I"
+    },
+    {
+      "name": "compose_fmt_underline",
+      "value": "U"
+    },
+    {
+      "name": "compose_fmt_strike",
+      "value": "S"
+    },
+    {
+      "name": "compose_fmt_color",
+      "value": "글자색"
+    },
+    {
+      "name": "compose_fmt_bg",
+      "value": "배경색"
+    },
+    {
+      "name": "compose_fmt_quote",
+      "value": "인용"
+    },
+    {
+      "name": "compose_fmt_code",
+      "value": "코드"
+    },
+    {
+      "name": "compose_fmt_math",
+      "value": "Σ"
+    },
+    {
+      "name": "compose_fmt_tex",
+      "value": "TeX"
+    },
+    {
+      "name": "compose_fmt_link",
+      "value": "링크"
+    },
+    {
+      "name": "compose_fmt_image",
+      "value": "이미지"
+    },
+    {
+      "name": "compose_color_fg_title",
+      "value": "글자 색상 선택 (16색 팔레트)"
+    },
+    {
+      "name": "compose_color_bg_title",
+      "value": "배경 강조색 선택 (16색 팔레트)"
+    },
+    {
+      "name": "compose_uploading_media",
+      "value": "이미지 압축 및 업로드 중..."
+    },
+    {
+      "name": "compose_upload_failed",
+      "value": "이미지 업로드에 실패했습니다."
+    },
+    {
+      "name": "compose_upload_limit_reached",
+      "value": "게시글당 최대 20개의 첨부파일만 허용됩니다."
+    },
+    {
+      "name": "compose_upload_too_large",
+      "value": "압축 후에도 20 MB 제한을 초과합니다."
+    },
+    {
+      "name": "compose_attachments_title",
+      "value": "업로드된 첨부파일"
+    },
+    {
+      "name": "compose_attachment_insert",
+      "value": "삽입"
+    },
+    {
+      "name": "compose_attachment_remove",
+      "value": "첨부파일 삭제"
+    },
+    {
+      "name": "compose_confirm_attachments_prefix",
+      "value": "첨부: "
     }
   ]
 }

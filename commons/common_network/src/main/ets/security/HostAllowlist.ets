@@ -2,6 +2,7 @@ export const PKU_BBS_ORIGIN: string = 'https://bbs.pku.edu.cn';
 export const PKU_BBS_HOST: string = 'bbs.pku.edu.cn';
 export const PKU_IAAA_HOST: string = 'iaaa.pku.edu.cn';
 export const PKU_BBS_HOME_URL: string = 'https://bbs.pku.edu.cn/home';
+export const PKU_BBS_IAAA_REMEMBER_URL: string = 'https://bbs.pku.edu.cn/auth/iaaa?remember=1';
 
 export interface ParsedUrlParts {
   scheme: string;
@@ -44,6 +45,21 @@ export class HostAllowlist {
       return null;
     }
     return { scheme: scheme, host: host };
+  }
+
+  /**
+   * Strict cookie-domain guard for writing Set-Cookie headers back to ArkWeb:
+   * allows host-only cookies (empty/undefined) or exact bbs.pku.edu.cn / .bbs.pku.edu.cn.
+   */
+  static isCookieDomainAllowedForBbs(domain: string | undefined): boolean {
+    if (domain === undefined) {
+      return true;
+    }
+    const normalized: string = domain.trim().toLowerCase();
+    if (normalized.length === 0) {
+      return true;
+    }
+    return normalized === PKU_BBS_HOST || normalized === `.${PKU_BBS_HOST}`;
   }
 
   /**

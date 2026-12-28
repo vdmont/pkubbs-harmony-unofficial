@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import {
   APP_STORAGE_AUTH_STATE,
@@ -11,6 +12,7 @@ import {
 import { HostAllowlist, PKU_BBS_HOME_URL, PKU_BBS_ORIGIN } from '@pkubbs/common_network';
 import { DesignTokens } from '@pkubbs/common_ui';
 import { AppServices } from '../services/AppServices';
+import { TopTenWidgetSnapshotStore } from '../services/TopTenWidgetSnapshotStore';
 
 /**
  * Native HarmonyOS grouped diagnostic card for Phase 0 M0.1 / M0.2 verification.
@@ -157,6 +159,12 @@ export struct SpikeDiagnosticsView {
     }
     await AppServices.clearReadCache();
     await AppServices.draftsStore.clearAll();
+    try {
+      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await TopTenWidgetSnapshotStore.clearAndNotify(ctx);
+    } catch (_err) {
+      // Best-effort widget wipe
+    }
     await AppServices.cookieManager.clearAllCookies();
     await AppServices.preferencesStore.setHadVerifiedSession(false);
     AppServices.setUserProfile(null);

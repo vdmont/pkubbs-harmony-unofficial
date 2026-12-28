@@ -69,6 +69,7 @@ export {
   NotificationItem,
   NotificationsPage,
   ComposeDraftRecord,
+  UploadedMediaAttachment,
   CreateTopicRequest,
   CreateReplyRequest,
   PublishPostResult,

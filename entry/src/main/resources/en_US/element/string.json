@@ -46,7 +46,11 @@
     },
     {
       "name": "login_hint",
-      "value": "PKU BBS requires sign-in to read content. Complete IAAA authentication below, then tap \"Sync Cookies & Verify\"."
+      "value": "PKU BBS requires sign-in to browse. Use the Keep Signed In IAAA button below (or check 'Auto-login' on the web page) to avoid re-signing in after a few hours."
+    },
+    {
+      "name": "login_iaaa_remember_btn",
+      "value": "Sign in with IAAA (Keep Signed In)"
     },
     {
       "name": "login_reload",
@@ -1387,6 +1391,130 @@
     {
       "name": "shortcut_back_label",
       "value": "Close overlay or go back"
+    },
+    {
+      "name": "widget_topten_display_name",
+      "value": "PKU BBS Top Ten"
+    },
+    {
+      "name": "widget_topten_desc",
+      "value": "Quick view of cached PKU BBS Top Ten threads (unofficial; open app to refresh)"
+    },
+    {
+      "name": "widget_topten_header",
+      "value": "Top Ten"
+    },
+    {
+      "name": "widget_unofficial_tag",
+      "value": "Unofficial"
+    },
+    {
+      "name": "widget_empty_hint",
+      "value": "No Top Ten snapshot yet"
+    },
+    {
+      "name": "widget_open_to_refresh",
+      "value": "Open to refresh"
+    },
+    {
+      "name": "compose_tab_edit",
+      "value": "Edit"
+    },
+    {
+      "name": "compose_tab_preview",
+      "value": "Preview"
+    },
+    {
+      "name": "compose_preview_empty",
+      "value": "Nothing to preview yet"
+    },
+    {
+      "name": "compose_fmt_bold",
+      "value": "B"
+    },
+    {
+      "name": "compose_fmt_italic",
+      "value": "I"
+    },
+    {
+      "name": "compose_fmt_underline",
+      "value": "U"
+    },
+    {
+      "name": "compose_fmt_strike",
+      "value": "S"
+    },
+    {
+      "name": "compose_fmt_color",
+      "value": "Color"
+    },
+    {
+      "name": "compose_fmt_bg",
+      "value": "BG"
+    },
+    {
+      "name": "compose_fmt_quote",
+      "value": "Quote"
+    },
+    {
+      "name": "compose_fmt_code",
+      "value": "Code"
+    },
+    {
+      "name": "compose_fmt_math",
+      "value": "Σ"
+    },
+    {
+      "name": "compose_fmt_tex",
+      "value": "TeX"
+    },
+    {
+      "name": "compose_fmt_link",
+      "value": "Link"
+    },
+    {
+      "name": "compose_fmt_image",
+      "value": "Image"
+    },
+    {
+      "name": "compose_color_fg_title",
+      "value": "Text Color (PKU BBS 16-color palette)"
+    },
+    {
+      "name": "compose_color_bg_title",
+      "value": "Highlight Color (PKU BBS 16-color palette)"
+    },
+    {
+      "name": "compose_uploading_media",
+      "value": "Compressing & uploading image..."
+    },
+    {
+      "name": "compose_upload_failed",
+      "value": "Image upload failed. Please try again."
+    },
+    {
+      "name": "compose_upload_limit_reached",
+      "value": "Maximum 20 attachments per post."
+    },
+    {
+      "name": "compose_upload_too_large",
+      "value": "Image still exceeds 20 MB limit after compression."
+    },
+    {
+      "name": "compose_attachments_title",
+      "value": "Uploaded Attachments"
+    },
+    {
+      "name": "compose_attachment_insert",
+      "value": "Insert"
+    },
+    {
+      "name": "compose_attachment_remove",
+      "value": "Remove attachment"
+    },
+    {
+      "name": "compose_confirm_attachments_prefix",
+      "value": "Attachments: "
     }
   ]
 }

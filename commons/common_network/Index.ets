@@ -4,6 +4,7 @@ export {
   PKU_BBS_HOST,
   PKU_IAAA_HOST,
   PKU_BBS_HOME_URL,
+  PKU_BBS_IAAA_REMEMBER_URL,
   ParsedUrlParts
 } from './src/main/ets/security/HostAllowlist';
 export { HtmlStructureInspector, StructureInspectMeta } from './src/main/ets/inspect/HtmlStructureInspector';

@@ -149,7 +149,8 @@ Every milestone follows a tight 5-step loop:
 - [x] EN/KO/JA UI switching and content translation work cleanly without layout clipping or BBS cookie leakage.
 - [x] Saved offline threads open cleanly in Airplane Mode with zero network calls (pending live phone QA sign-off).
 - [x] Split-pane layouts, side rail, Dark-Mode split placeholder, and keyboard/pointer ergonomics verified on `Mate X8` unfolded (`2340×2424`, `MD`) and phone (`5MT0226127005615`); dedicated `tablet_x86` / `pc_all_x86` emulator images are not downloaded locally yet.
-- [ ] Top Ten Service Card renders cleanly in Light/Dark modes and deep-links accurately into `EntryAbility`.
+- [x] Top Ten Service Card (`EntryFormAbility` + `TopTenCard.ets`, `2*4` & `4*4`, Light/Dark adaptive, snapshot-backed, deep-link routing, logout wipe) implemented and installed on phone (pending live home-screen QA).
+- [x] Rich Markdown-to-BBS-HTML composer (`MarkdownToBbsHtml.ets`, formatting toolbar, 16-color palette, TeX/math, live preview) and media attachment upload (`POST /api/attachments`, `DELETE /api/attachments/uploads/<id>`, `PhotoViewPicker` + compression `<= 4096 px` / `20 MB`) implemented (pending live publish/upload test by user).
 - [ ] Full accessibility and security regression checks pass.
 
 ### Risks
