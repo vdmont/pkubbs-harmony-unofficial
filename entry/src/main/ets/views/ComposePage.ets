@@ -8,32 +8,34 @@ import {
   APP_STORAGE_BREAKPOINT,
   APP_STORAGE_EFFECTIVE_LANG,
   APP_STORAGE_FONT_SCALE,
+  APP_STORAGE_IS_DARK_MODE,
   AppError,
   AppErrorCode,
   AuthState,
   BreakpointHelper,
   BreakpointType,
   ComposeDraftRecord,
+  EditPostSeed,
   FontScaleLevel,
   PublishPostResult,
   SafeLogger,
   UploadedMediaAttachment
 } from '@pkubbs/common_core';
 import {
+  BbsHtmlToBlocks,
   ComposeFormatUtil,
-  InlineStyleSpan,
   MarkdownToBbsHtml,
   MAX_ATTACHMENTS_PER_POST,
   MAX_IMAGE_SIDE_PX,
   MAX_UPLOAD_BYTES,
   PKU_ANSI_COLORS_BRIGHT,
   PKU_ANSI_COLORS_PRIMARY,
-  PreviewBlock,
   TITLE_MAX_WIDTH
 } from '@pkubbs/bbs_datasource';
-import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
+import { DesignTokens } from '@pkubbs/common_ui';
 import { ComposeRouteParam } from '../model/NavRouteParams';
 import { AppServices } from '../services/AppServices';
+import { RichBlocksView } from './RichBlocksView';
 
 function detectImageMime(bytes: ArrayBuffer): string {
   const view: Uint8Array = new Uint8Array(bytes);
@@ -71,22 +73,13 @@ function formatSizeShort(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function spanDecorationType(span: InlineStyleSpan): TextDecorationType {
-  if (span.underline) {
-    return TextDecorationType.Underline;
-  }
-  if (span.strike) {
-    return TextDecorationType.LineThrough;
-  }
-  return TextDecorationType.None;
-}
-
 @Component
 export struct ComposePageView {
   @StorageProp(APP_STORAGE_FONT_SCALE) fontScale: FontScaleLevel = FontScaleLevel.DEFAULT;
   @StorageProp(APP_STORAGE_BREAKPOINT) currentBreakpoint: BreakpointType = BreakpointType.SM;
   @StorageProp(APP_STORAGE_EFFECTIVE_LANG) effectiveLang: string = 'zh';
   @StorageProp(APP_STORAGE_BOARD_LOCALE_VERSION) boardLocaleVersion: number = 0;
+  @StorageProp(APP_STORAGE_IS_DARK_MODE) isDarkMode: boolean = false;
   @Prop composeParam: ComposeRouteParam = {
     mode: 'new_topic',
     boardSlug: '',
@@ -113,29 +106,65 @@ export struct ComposePageView {
   @State noReply: boolean = false;
   @State showConfirmOverlay: boolean = false;
   @State isPublishing: boolean = false;
+  @State isLoadingEditSeed: boolean = false;
   @State draftSavedHint: boolean = false;
   @State errorMessage: ResourceStr | string = '';
   @State sessionExpired: boolean = false;
   private submissionKey: string = '';
   private draftKey: string = '';
+  private editStamp: string = '';
   private publishedSuccessfully: boolean = false;
   onBack: () => void = () => {};
   onPublished: (location: string) => void = () => {};
   onRequireLogin: () => void = () => {};
 
   aboutToAppear(): void {
+    this.submissionKey = ComposeFormatUtil.generateSubmissionKey();
+    if (this.composeParam.mode === 'edit') {
+      const editId: string = this.composeParam.editPostId ?? '';
+      this.draftKey = `edit:${editId}`;
+      this.loadEditSeed(editId);
+      return;
+    }
     this.draftKey = this.composeParam.mode === 'new_topic'
       ? `new:${this.composeParam.boardSlug}`
       : `reply:${this.composeParam.topicId}:${this.composeParam.parentPostId || 'root'}`;
     if (this.composeParam.mode === 'reply') {
       this.titleText = ComposeFormatUtil.formatReplyTitle(this.composeParam.originalTitle);
     }
-    this.submissionKey = ComposeFormatUtil.generateSubmissionKey();
     this.restoreDraft();
   }
 
+  private async loadEditSeed(postId: string): Promise<void> {
+    if (postId.length === 0) {
+      this.errorMessage = $r('app.string.error_load_failed');
+      return;
+    }
+    this.isLoadingEditSeed = true;
+    this.errorMessage = '';
+    try {
+      const seed: EditPostSeed = await AppServices.bbsRepository.getPostForEdit(postId);
+      this.titleText = seed.title;
+      this.bodyText = BbsHtmlToBlocks.htmlToMarkdown(seed.html);
+      this.editStamp = seed.editStamp;
+      this.uploadedAttachments = seed.attachments;
+    } catch (err) {
+      if (err instanceof AppError && err.code === AppErrorCode.SESSION_EXPIRED) {
+        this.sessionExpired = true;
+        this.errorMessage = $r('app.string.error_session_expired');
+        AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, AuthState.EXPIRED);
+      } else {
+        SafeLogger.warn(`Load edit seed failed: ${String(err)}`);
+        this.errorMessage = $r('app.string.error_load_failed');
+      }
+    } finally {
+      this.isLoadingEditSeed = false;
+    }
+  }
+
   aboutToDisappear(): void {
-    if (!this.publishedSuccessfully && (this.titleText.trim().length > 0 || this.bodyText.trim().length > 0)) {
+    if (this.composeParam.mode !== 'edit' && !this.publishedSuccessfully &&
+      (this.titleText.trim().length > 0 || this.bodyText.trim().length > 0)) {
       this.persistDraft();
     }
   }
@@ -412,14 +441,27 @@ export struct ComposePageView {
     this.errorMessage = '';
     this.sessionExpired = false;
     const mediaIds: number[] = [];
+    const keepAttachmentIds: number[] = [];
     for (let i = 0; i < this.uploadedAttachments.length; i++) {
       if (this.uploadedAttachments[i].temporary) {
         mediaIds.push(this.uploadedAttachments[i].id);
+      } else {
+        keepAttachmentIds.push(this.uploadedAttachments[i].id);
       }
     }
     try {
       let res: PublishPostResult;
-      if (this.composeParam.mode === 'new_topic') {
+      if (this.composeParam.mode === 'edit') {
+        res = await AppServices.bbsRepository.editPost({
+          postId: this.composeParam.editPostId ?? '',
+          title: this.titleText,
+          plainBody: this.bodyText,
+          editStamp: this.editStamp,
+          mediaIds: mediaIds,
+          keepAttachmentIds: keepAttachmentIds,
+          submissionKey: this.submissionKey
+        });
+      } else if (this.composeParam.mode === 'new_topic') {
         res = await AppServices.bbsRepository.createTopic({
           boardSlug: this.composeParam.boardSlug,
           title: this.titleText,
@@ -480,121 +522,9 @@ export struct ComposePageView {
       })
   }
 
-  @Builder
-  private InlineSpansText(spans: InlineStyleSpan[], baseSize: number) {
-    Text() {
-      ForEach(spans, (s: InlineStyleSpan) => {
-        Span(s.text)
-          .fontSize(DesignTokens.scaledFont(s.code || s.math ? Math.max(11, baseSize - 1) : baseSize, this.fontScale))
-          .fontWeight(s.bold ? FontWeight.Bold : FontWeight.Normal)
-          .fontStyle(s.italic ? FontStyle.Italic : FontStyle.Normal)
-          .fontFamily(s.code || s.math ? 'monospace' : 'sans-serif')
-          .fontColor(s.color.length > 0
-            ? s.color
-            : ((s.linkUrl.length > 0 || s.math) ? $r('sys.color.brand') : $r('sys.color.font_primary')))
-          .decoration({
-            type: s.linkUrl.length > 0 ? TextDecorationType.Underline : spanDecorationType(s)
-          })
-          .textBackgroundStyle({
-            color: s.bgColor.length > 0 ? s.bgColor : Color.Transparent
-          })
-      })
-    }
-    .lineHeight(DesignTokens.scaledFont(baseSize + 8, this.fontScale))
-    .width('100%')
-  }
-
-  @Builder
-  private RichPreviewContent(blocks: PreviewBlock[]) {
-    Column({ space: 6 }) {
-      ForEach(blocks, (b: PreviewBlock, idx: number) => {
-        if (b.kind === 'blank') {
-          Column().height(6)
-        } else if (b.kind === 'code_block') {
-          Column({ space: 4 }) {
-            if (b.codeLang.length > 0) {
-              Text(b.codeLang)
-                .fontSize(10)
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('sys.color.brand'))
-            }
-            Text(b.rawText)
-              .fontSize(DesignTokens.scaledFont(12, this.fontScale))
-              .fontFamily('monospace')
-              .fontColor($r('sys.color.font_primary'))
-              .lineHeight(DesignTokens.scaledFont(18, this.fontScale))
-              .width('100%')
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-          .padding(10)
-          .backgroundColor($r('sys.color.comp_background_tertiary'))
-          .borderRadius(10)
-        } else if (b.kind === 'math_block') {
-          Column({ space: 4 }) {
-            Text('TeX')
-              .fontSize(10)
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('sys.color.brand'))
-            Text(b.rawText)
-              .fontSize(DesignTokens.scaledFont(13, this.fontScale))
-              .fontFamily('monospace')
-              .fontColor($r('sys.color.font_primary'))
-              .textAlign(TextAlign.Center)
-              .width('100%')
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-          .padding(10)
-          .backgroundColor($r('sys.color.comp_background_tertiary'))
-          .border({ width: { left: 3 }, color: $r('sys.color.brand') })
-          .borderRadius({ topRight: 10, bottomRight: 10, topLeft: 2, bottomLeft: 2 })
-        } else if (b.kind === 'blockquote') {
-          Column({ space: 3 }) {
-            ForEach(b.quoteLines, (ql: InlineStyleSpan[]) => {
-              this.InlineSpansText(ql, 13)
-            })
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-          .padding({ left: 10, right: 10, top: 8, bottom: 8 })
-          .backgroundColor($r('sys.color.comp_background_tertiary'))
-          .border({ width: { left: 3 }, color: $r('sys.color.brand') })
-          .borderRadius({ topRight: 8, bottomRight: 8, topLeft: 2, bottomLeft: 2 })
-        } else if (b.kind === 'image') {
-          Row({ space: 6 }) {
-            SymbolGlyph($r('sys.symbol.picture'))
-              .fontSize(15)
-              .fontColor([$r('sys.color.brand')])
-            Text(b.imageAlt.length > 0 ? b.imageAlt : b.imageUrl)
-              .fontSize(12)
-              .fontColor($r('sys.color.brand'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
-          }
-          .width('100%')
-          .padding({ left: 10, right: 10, top: 8, bottom: 8 })
-          .backgroundColor($r('sys.color.comp_background_tertiary'))
-          .borderRadius(10)
-        } else {
-          this.InlineSpansText(b.spans, 14)
-        }
-      }, (_b: PreviewBlock, idx: number) => `${idx}_${this.bodyText.length}`)
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
-  }
-
   build() {
     Stack({ alignContent: Alignment.Center }) {
       Column() {
-        UnofficialBanner({
-          message: $r('app.string.unofficial_banner_short'),
-          isWarning: false,
-          compact: true
-        })
-
         // Native top bar
         Row({ space: DesignTokens.SPACE_SM }) {
           Button({ type: ButtonType.Circle }) {
@@ -620,9 +550,11 @@ export struct ComposePageView {
             this.onBack();
           })
 
-          Text(this.composeParam.mode === 'new_topic'
-            ? $r('app.string.compose_title_new')
-            : $r('app.string.compose_title_reply'))
+          Text(this.composeParam.mode === 'edit'
+            ? $r('app.string.compose_title_edit')
+            : (this.composeParam.mode === 'new_topic'
+              ? $r('app.string.compose_title_new')
+              : $r('app.string.compose_title_reply')))
             .fontSize(DesignTokens.scaledFont(17, this.fontScale))
             .fontWeight(FontWeight.Bold)
             .fontColor($r('sys.color.font_primary'))
@@ -929,7 +861,13 @@ export struct ComposePageView {
                       .fontColor($r('sys.color.font_tertiary'))
                       .padding(DesignTokens.SPACE_MD)
                   } else {
-                    this.RichPreviewContent(MarkdownToBbsHtml.parseBlocks(this.bodyText))
+                    RichBlocksView({
+                      blocks: MarkdownToBbsHtml.parseBlocks(this.bodyText),
+                      fontScale: this.fontScale,
+                      isDark: this.isDarkMode,
+                      showImagePlaceholders: true,
+                      baseFontSize: 14
+                    })
                   }
                 }
                 .width('100%')
@@ -1123,7 +1061,13 @@ export struct ComposePageView {
               .width('100%')
 
             Scroll() {
-              this.RichPreviewContent(MarkdownToBbsHtml.parseBlocks(this.bodyText.trim()))
+              RichBlocksView({
+                blocks: MarkdownToBbsHtml.parseBlocks(this.bodyText.trim()),
+                fontScale: this.fontScale,
+                isDark: this.isDarkMode,
+                showImagePlaceholders: true,
+                baseFontSize: 14
+              })
             }
             .constraintSize({ maxHeight: 220 })
             .width('100%')

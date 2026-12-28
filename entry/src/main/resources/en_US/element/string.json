@@ -1515,6 +1515,54 @@
     {
       "name": "compose_confirm_attachments_prefix",
       "value": "Attachments: "
+    },
+    {
+      "name": "compose_title_edit",
+      "value": "Edit Post"
+    },
+    {
+      "name": "floor_action_edit",
+      "value": "Edit"
+    },
+    {
+      "name": "floor_action_delete",
+      "value": "Delete"
+    },
+    {
+      "name": "floor_delete_confirm_title",
+      "value": "Delete this post?"
+    },
+    {
+      "name": "floor_delete_confirm_body",
+      "value": "This post will be removed from the thread. Continue? (No automatic retries.)"
+    },
+    {
+      "name": "floor_deleting",
+      "value": "Deleting..."
+    },
+    {
+      "name": "floor_delete_success",
+      "value": "Deleted"
+    },
+    {
+      "name": "notif_target_unavailable",
+      "value": "Target post is unavailable or removed"
+    },
+    {
+      "name": "offline_not_saved",
+      "value": "Not saved"
+    },
+    {
+      "name": "settings_section_thread_feed",
+      "value": "Thread Floor Loading Mode"
+    },
+    {
+      "name": "thread_more_tools",
+      "value": "More tools"
+    },
+    {
+      "name": "thread_translate_not_ready",
+      "value": "Enable and configure translation in Settings first"
     }
   ]
 }

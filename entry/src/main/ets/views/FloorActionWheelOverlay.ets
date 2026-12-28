@@ -38,6 +38,8 @@ export struct FloorActionWheelOverlay {
     attachments: []
   };
   @Prop canReply: boolean = true;
+  @Prop canEdit: boolean = false;
+  @Prop canDelete: boolean = false;
   @Prop busy: boolean = false;
   @Prop anchorX: number = 0;
   @Prop anchorY: number = 0;
@@ -52,6 +54,8 @@ export struct FloorActionWheelOverlay {
   onReply: () => void = () => {};
   onReprint: () => void = () => {};
   onAddToCorpus: () => void = () => {};
+  onEdit: () => void = () => {};
+  onDelete: () => void = () => {};
   onDismiss: () => void = () => {};
 
   private centerX(): number {
@@ -87,6 +91,15 @@ export struct FloorActionWheelOverlay {
       return aboveY;
     }
     return Math.min(this.containerHeight - 40, cy + WHEEL_RADIUS + 10);
+  }
+
+  private authorBarY(): number {
+    const cy: number = this.centerY();
+    const belowY: number = cy + WHEEL_RADIUS + 12;
+    if (belowY + 40 <= this.containerHeight - 16) {
+      return belowY;
+    }
+    return Math.max(46, cy - WHEEL_RADIUS - 82);
   }
 
   private drawDividers(): void {
@@ -304,6 +317,68 @@ export struct FloorActionWheelOverlay {
       .shadow({ radius: 32, color: '#59000000', offsetX: 0, offsetY: 10 })
       .position({ x: this.centerX() - WHEEL_RADIUS, y: this.centerY() - WHEEL_RADIUS })
       .onClick(() => {})
+
+      // Author-only Frosted Glass Edit / Delete capsule bar
+      if (this.canEdit || this.canDelete) {
+        Row({ space: 10 }) {
+          if (this.canEdit) {
+            Row({ space: 5 }) {
+              SymbolGlyph($r('sys.symbol.square_and_pencil'))
+                .fontSize(15)
+                .fontColor([$r('sys.color.brand')])
+              Text($r('app.string.floor_action_edit'))
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('sys.color.brand'))
+            }
+            .height(34)
+            .padding({ left: 12, right: 12 })
+            .borderRadius(17)
+            .onClick(() => {
+              if (!this.busy) {
+                this.onEdit();
+              }
+            })
+          }
+          if (this.canEdit && this.canDelete) {
+            Column()
+              .width(0.5)
+              .height(16)
+              .backgroundColor($r('sys.color.comp_divider'))
+          }
+          if (this.canDelete) {
+            Row({ space: 5 }) {
+              SymbolGlyph($r('sys.symbol.trash'))
+                .fontSize(15)
+                .fontColor([$r('sys.color.alert')])
+              Text($r('app.string.floor_action_delete'))
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('sys.color.alert'))
+            }
+            .height(34)
+            .padding({ left: 12, right: 12 })
+            .borderRadius(17)
+            .onClick(() => {
+              if (!this.busy) {
+                this.onDelete();
+              }
+            })
+          }
+        }
+        .height(38)
+        .padding({ left: 6, right: 6 })
+        .borderRadius(19)
+        .backgroundColor($r('app.color.glass_wheel_bg'))
+        .backgroundBlurStyle(GlassSurfaceHelper.supportsLiveBlur() ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE)
+        .border({ width: 0.75, color: $r('app.color.glass_dock_border') })
+        .shadow({ radius: 16, color: '#33000000', offsetX: 0, offsetY: 5 })
+        .position({
+          x: Math.max(12, Math.min(this.containerWidth - 180, this.centerX() - (this.canEdit && this.canDelete ? 82 : 44))),
+          y: this.authorBarY()
+        })
+        .onClick(() => {})
+      }
     }
     .width('100%')
     .height('100%')

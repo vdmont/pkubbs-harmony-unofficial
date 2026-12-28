@@ -9,8 +9,10 @@ import {
   APP_STORAGE_EFFECTIVE_LANG,
   APP_STORAGE_FONT_SCALE,
   APP_STORAGE_IMAGE_POLICY,
+  APP_STORAGE_IS_DARK_MODE,
   APP_STORAGE_PROFILE_VERSION,
   APP_STORAGE_THEME_MODE,
+  APP_STORAGE_THREAD_FEED,
   APP_STORAGE_TRANSLATION_CONFIGURED,
   APP_STORAGE_TRANSLATION_ENABLED,
   APP_STORAGE_TRANSLATION_PROVIDER,
@@ -19,6 +21,7 @@ import {
   AppLanguage,
   AppLocaleHelper,
   AuthState,
+  BoardFeedMode,
   BreakpointHelper,
   BreakpointType,
   FontScaleLevel,
@@ -39,6 +42,7 @@ export struct SettingsView {
   @StorageProp(APP_STORAGE_THEME_MODE) themeMode: ThemeMode = ThemeMode.SYSTEM;
   @StorageProp(APP_STORAGE_FONT_SCALE) fontScale: FontScaleLevel = FontScaleLevel.DEFAULT;
   @StorageProp(APP_STORAGE_IMAGE_POLICY) imagePolicy: ImageLoadPolicy = ImageLoadPolicy.ALWAYS;
+  @StorageProp(APP_STORAGE_THREAD_FEED) threadFeedMode: BoardFeedMode = BoardFeedMode.CONTINUOUS;
   @StorageProp(APP_STORAGE_BREAKPOINT) currentBreakpoint: BreakpointType = BreakpointType.SM;
   @StorageProp(APP_STORAGE_UNREAD_COUNT) unreadCount: number = 0;
   @StorageProp(APP_STORAGE_PROFILE_VERSION) @Watch('syncProfileState') profileVersion: number = 0;
@@ -229,6 +233,9 @@ export struct SettingsView {
     try {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       ctx.getApplicationContext().setColorMode(target);
+      const isDark: boolean = mode === ThemeMode.DARK ||
+        (mode === ThemeMode.SYSTEM && ctx.config?.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
+      AppStorage.setOrCreate(APP_STORAGE_IS_DARK_MODE, isDark);
     } catch (err) {
       const bizErr = err as BusinessError;
       SafeLogger.warn(`Settings setColorMode failed: code=${bizErr.code}`);
@@ -243,6 +250,11 @@ export struct SettingsView {
   private async applyImagePolicy(policy: ImageLoadPolicy): Promise<void> {
     AppStorage.setOrCreate(APP_STORAGE_IMAGE_POLICY, policy);
     await AppServices.preferencesStore.setImageLoadPolicy(policy);
+  }
+
+  private async applyThreadFeedMode(mode: BoardFeedMode): Promise<void> {
+    AppStorage.setOrCreate(APP_STORAGE_THREAD_FEED, mode);
+    await AppServices.preferencesStore.setThreadFeedMode(mode);
   }
 
   private async signOut(): Promise<void> {
@@ -328,6 +340,22 @@ export struct SettingsView {
       .borderRadius(DesignTokens.RADIUS_CAPSULE)
       .onClick(() => {
         this.applyImagePolicy(policy);
+      })
+  }
+
+  @Builder
+  private ThreadFeedPill(label: ResourceStr, mode: BoardFeedMode) {
+    Text(label)
+      .layoutWeight(1)
+      .height(36)
+      .textAlign(TextAlign.Center)
+      .fontSize(DesignTokens.scaledFont(13, this.fontScale))
+      .fontWeight(this.threadFeedMode === mode ? FontWeight.Medium : FontWeight.Regular)
+      .fontColor(this.threadFeedMode === mode ? $r('sys.color.font_primary') : $r('sys.color.font_secondary'))
+      .backgroundColor(this.threadFeedMode === mode ? $r('sys.color.comp_background_list_card') : Color.Transparent)
+      .borderRadius(DesignTokens.RADIUS_CAPSULE)
+      .onClick(() => {
+        this.applyThreadFeedMode(mode);
       })
   }
 
@@ -616,6 +644,23 @@ export struct SettingsView {
             this.ImagePolicyPill($r('app.string.image_policy_always'), ImageLoadPolicy.ALWAYS)
             this.ImagePolicyPill($r('app.string.image_policy_wifi'), ImageLoadPolicy.WIFI_ONLY)
             this.ImagePolicyPill($r('app.string.image_policy_manual'), ImageLoadPolicy.MANUAL)
+          }
+          .width('100%')
+          .padding(4)
+          .backgroundColor($r('sys.color.comp_background_tertiary'))
+          .borderRadius(DesignTokens.RADIUS_CAPSULE)
+        }
+        .width('100%')
+        .padding(DesignTokens.SPACE_MD)
+        .backgroundColor($r('sys.color.comp_background_list_card'))
+        .borderRadius(DesignTokens.RADIUS_CARD)
+
+        // Thread floor reading mode (continuous vs paged)
+        this.SectionLabel($r('app.string.settings_section_thread_feed'))
+        Column() {
+          Row({ space: 4 }) {
+            this.ThreadFeedPill($r('app.string.board_feed_continuous'), BoardFeedMode.CONTINUOUS)
+            this.ThreadFeedPill($r('app.string.board_feed_paged'), BoardFeedMode.PAGED)
           }
           .width('100%')
           .padding(4)

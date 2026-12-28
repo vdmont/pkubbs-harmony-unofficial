@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: resource:; connect-src 'none';">
+  <link rel="stylesheet" href="katex.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "HarmonyOS Sans", "PingFang SC", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      word-break: break-word;
+    }
+    #root {
+      width: 100%;
+      padding: 2px 0;
+    }
+    .block-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      text-align: center;
+      padding: 6px 2px;
+    }
+    .katex-display {
+      margin: 0 !important;
+    }
+    .katex {
+      font-size: 1.06em;
+    }
+    .katex svg {
+      fill: currentColor;
+      stroke: currentColor;
+    }
+    .inline-code {
+      font-family: monospace;
+      font-size: 0.9em;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    a.bbs-link {
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="katex.min.js"></script>
+  <script>
+    (function () {
+      var SAFE_HEX = /^#[0-9a-fA-F]{6}$/;
+      function isSafeColor(c) {
+        return typeof c === 'string' && SAFE_HEX.test(c);
+      }
+      function adjustFgForDark(c, dark, hasBg) {
+        if (!isSafeColor(c)) return '';
+        if (dark && !hasBg && c.toLowerCase() === '#000000') {
+          return '#e6e6e6';
+        }
+        return c;
+      }
+      function applySpanStyle(el, seg, dark) {
+        if (seg.bold) el.style.fontWeight = '700';
+        if (seg.italic) el.style.fontStyle = 'italic';
+        var decs = [];
+        if (seg.underline) decs.push('underline');
+        if (seg.strike) decs.push('line-through');
+        if (decs.length > 0) el.style.textDecoration = decs.join(' ');
+        var hasBg = isSafeColor(seg.bgColor);
+        if (hasBg) {
+          el.style.backgroundColor = seg.bgColor;
+          el.style.padding = '0 2px';
+          el.style.borderRadius = '3px';
+        }
+        var fg = adjustFgForDark(seg.color, dark, hasBg);
+        if (fg) el.style.color = fg;
+      }
+      var ALLOWED_HTML = { span: 1, div: 1, p: 1 };
+      var ALLOWED_SVG = { svg: 1, path: 1, line: 1, rect: 1, g: 1 };
+      var ALLOWED_MATHML = {
+        math: 1, semantics: 1, mrow: 1, mi: 1, mo: 1, mn: 1,
+        msup: 1, msub: 1, msubsup: 1, mfrac: 1, msqrt: 1, mroot: 1,
+        mtext: 1, mspace: 1, mtable: 1, mtr: 1, mtd: 1
+      };
+      var ALLOWED_ATTRS = {
+        'class': 1, 'style': 1, 'viewbox': 1, 'width': 1, 'height': 1,
+        'd': 1, 'preserveaspectratio': 1, 'aria-hidden': 1, 'xmlns': 1,
+        'display': 1, 'x1': 1, 'y1': 1, 'x2': 1, 'y2': 1, 'x': 1, 'y': 1
+      };
+      function sanitizeNode(srcNode, inSvg, inMath) {
+        if (srcNode.nodeType === 3) {
+          return document.createTextNode(srcNode.nodeValue || '');
+        }
+        if (srcNode.nodeType !== 1) {
+          return null;
+        }
+        var tag = (srcNode.tagName || '').toLowerCase();
+        if (tag === 'annotation' || tag === 'script' || tag === 'style' ||
+            tag === 'iframe' || tag === 'img' || tag === 'a' || tag === 'link') {
+          return null;
+        }
+        var nextSvg = inSvg || tag === 'svg';
+        var nextMath = inMath || tag === 'math';
+        var el = null;
+        if (nextSvg && ALLOWED_SVG[tag]) {
+          el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        } else if (nextMath && ALLOWED_MATHML[tag]) {
+          el = document.createElementNS('http://www.w3.org/1998/Math/MathML', tag);
+        } else if (ALLOWED_HTML[tag]) {
+          el = document.createElement(tag);
+        } else {
+          return null;
+        }
+        var attrs = srcNode.attributes || [];
+        for (var a = 0; a < attrs.length; a++) {
+          var name = attrs[a].name;
+          var lowerName = name.toLowerCase();
+          if (!ALLOWED_ATTRS[lowerName]) continue;
+          var val = attrs[a].value || '';
+          if (lowerName === 'style' && /url\s*\(|expression\s*\(|javascript:/i.test(val)) continue;
+          el.setAttribute(name, val);
+        }
+        var kids = srcNode.childNodes || [];
+        for (var k = 0; k < kids.length; k++) {
+          var cloned = sanitizeNode(kids[k], nextSvg, nextMath);
+          if (cloned) el.appendChild(cloned);
+        }
+        return el;
+      }
+      function cloneSafeKatexHtml(rawHtml) {
+        var frag = document.createDocumentFragment();
+        try {
+          var doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
+          var kids = doc.body.childNodes || [];
+          for (var i = 0; i < kids.length; i++) {
+            var safe = sanitizeNode(kids[i], false, false);
+            if (safe) frag.appendChild(safe);
+          }
+        } catch (err) {
+          // Return empty fragment on malformed markup
+        }
+        return frag;
+      }
+      window.renderMathPayload = function (rawJson) {
+        var root = document.getElementById('root');
+        while (root.firstChild) root.removeChild(root.firstChild);
+        var data;
+        try {
+          data = JSON.parse(rawJson);
+        } catch (e) {
+          return '24';
+        }
+        var dark = !!data.dark;
+        var fontSize = typeof data.fontSize === 'number' && data.fontSize >= 10 ? data.fontSize : 15;
+        document.body.style.color = dark ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.9)';
+        document.body.style.fontSize = fontSize + 'px';
+        document.body.style.lineHeight = '1.55';
+
+        if (data.mode === 'block') {
+          var wrap = document.createElement('div');
+          wrap.className = 'block-scroll';
+          if (data.katexHtml) {
+            wrap.appendChild(cloneSafeKatexHtml(data.katexHtml));
+          } else {
+            try {
+              window.katex.render(String(data.latex || ''), wrap, {
+                displayMode: true,
+                throwOnError: false,
+                strict: false,
+                trust: false
+              });
+            } catch (err) {
+              wrap.textContent = String(data.latex || '');
+            }
+          }
+          root.appendChild(wrap);
+        } else {
+          var p = document.createElement('div');
+          p.style.whiteSpace = 'pre-wrap';
+          var segs = Array.isArray(data.segments) ? data.segments : [];
+          for (var i = 0; i < segs.length; i++) {
+            var seg = segs[i] || {};
+            if (seg.mathHtml) {
+              var mhEl = document.createElement('span');
+              mhEl.appendChild(cloneSafeKatexHtml(seg.mathHtml));
+              p.appendChild(mhEl);
+              continue;
+            }
+            var txt = String(seg.text || '');
+            if (!txt) continue;
+            if (seg.math) {
+              var mEl = document.createElement('span');
+              try {
+                window.katex.render(txt, mEl, {
+                  displayMode: false,
+                  throwOnError: false,
+                  strict: false,
+                  trust: false
+                });
+              } catch (err2) {
+                mEl.textContent = txt;
+              }
+              p.appendChild(mEl);
+            } else if (seg.code) {
+              var cEl = document.createElement('code');
+              cEl.className = 'inline-code';
+              cEl.style.backgroundColor = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)';
+              cEl.style.color = dark ? '#91C2FF' : '#0A59F7';
+              cEl.textContent = txt;
+              p.appendChild(cEl);
+            } else if (seg.linkUrl && /^(https?:\/\/|\/)/i.test(seg.linkUrl)) {
+              var aEl = document.createElement('a');
+              aEl.className = 'bbs-link';
+              aEl.style.color = dark ? '#5291FF' : '#0A59F7';
+              aEl.textContent = txt;
+              aEl.setAttribute('data-href', seg.linkUrl);
+              applySpanStyle(aEl, seg, dark);
+              p.appendChild(aEl);
+            } else {
+              var sEl = document.createElement('span');
+              sEl.textContent = txt;
+              applySpanStyle(sEl, seg, dark);
+              p.appendChild(sEl);
+            }
+          }
+          root.appendChild(p);
+        }
+        var h = Math.ceil(root.getBoundingClientRect().height);
+        return String(Math.max(20, h + 4));
+      };
+    })();
+  </script>
+</body>
+</html>

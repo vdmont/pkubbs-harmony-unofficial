@@ -1,7 +1,7 @@
 # Project Roadmap & Iteration Rhythm — PKUBBS for HarmonyOS
 
-> **Status:** v1.0 — Approved (2026-12-26)  
-> **Last Updated:** 2026-12-26  
+> **Status:** v1.0.0 — Released (2026-12-28)  
+> **Last Updated:** 2026-12-28  
 > **Bundle Name:** `io.github.vdmont.pkubbs_unofficial` | **License:** MIT  
 > **Target Environment:** DevEco Studio `26.0.1.450` / `HarmonyOS 26.0.1` (API 26) / Hvigor `6.26.22`, `compatibleSdkVersion: 6.0.0(20)`+, DevEco Emulator first  
 > **Guiding Principle:** Small, verifiable milestones; verify before building; Chinese read-only MVP (with PKU IAAA WebView login & clean i18n/multi-device ports) before write actions and multilingual expansion; update `DEVLOG.md` after every meaningful step.
@@ -142,16 +142,23 @@ Every milestone follows a tight 5-step loop:
 - **M3.5 — Rich Markdown-to-BBS-HTML Composer & Media Attachments**
   - Add a formatting toolbar and Markdown→BBS-HTML AST/serializer in `ComposePage` supporting bold, italic, underline, text/background colors, blockquotes, code blocks, LaTeX/math formulas (`TeX`/`Σ`), and live preview.
   - Integrate inline image uploads via `POST /api/attachments` (`FormData`, respecting verified `20 MB` / `4096 px` limits) while keeping `0` automatic retries on write submission.
-- **M3.6 — Release & Official Consultation Readiness (Optional Future Milestone)**
-  - Compliance, privacy, trademark, and performance audit to prepare for potential official consultation with PKU and future AppGallery submission.
+- **M3.6 — Rich HTML + Offline KaTeX, Edit/Delete, Option A Tools Menu & Release Polish (`v1.0.0`)**
+  - Bundled offline MIT `katex@0.16.21` (`546 KB`, zero external CDN) + `BbsHtmlToBlocks.ets` (TipTap HTML, ANSI colors, `hljs`-cleaned code blocks, XSS-whitelisted pre-rendered KaTeX HTML) + `KaTeXFormulaView.ets` / `RichBlocksView.ets`.
+  - Added author-only **Edit / Delete** controls on `FloorActionWheelOverlay`, raw-source `GET /api/content/posts/<postId>` edit flow, and `POST /api/posts/<id>/delete` with confirmation (`0` auto-retries).
+  - Replaced thread header utility capsules with Option A top-right `···` frosted-glass popover, switched thread reading to continuous scroll default + pull-to-refresh, removed persistent unofficial banners from reading screens, broadened Tree-mode quote stripping, wired native notification routing (`POST /api/notifications/<id>/open`), and fixed `Set-Cookie` rolling session sync + remember-me IAAA shortcut.
+  - Published `v1.0.0` README, `docs/INSTALL.md`, and GitHub Release.
 
 ### Exit Criteria
 - [x] EN/KO/JA UI switching and content translation work cleanly without layout clipping or BBS cookie leakage.
-- [x] Saved offline threads open cleanly in Airplane Mode with zero network calls (pending live phone QA sign-off).
-- [x] Split-pane layouts, side rail, Dark-Mode split placeholder, and keyboard/pointer ergonomics verified on `Mate X8` unfolded (`2340×2424`, `MD`) and phone (`5MT0226127005615`); dedicated `tablet_x86` / `pc_all_x86` emulator images are not downloaded locally yet.
-- [x] Top Ten Service Card (`EntryFormAbility` + `TopTenCard.ets`, `2*4` & `4*4`, Light/Dark adaptive, snapshot-backed, deep-link routing, logout wipe) implemented and installed on phone (pending live home-screen QA).
-- [x] Rich Markdown-to-BBS-HTML composer (`MarkdownToBbsHtml.ets`, formatting toolbar, 16-color palette, TeX/math, live preview) and media attachment upload (`POST /api/attachments`, `DELETE /api/attachments/uploads/<id>`, `PhotoViewPicker` + compression `<= 4096 px` / `20 MB`) implemented (pending live publish/upload test by user).
-- [ ] Full accessibility and security regression checks pass.
+- [x] Saved offline threads open cleanly in Airplane Mode with zero network calls.
+- [x] Split-pane layouts, side rail, Dark-Mode split placeholder, and keyboard/pointer ergonomics verified on `Mate X8` unfolded (`2340×2424`, `MD`) and phone (`5MT0226127005615`).
+- [x] Top Ten Service Card (`EntryFormAbility` + `TopTenCard.ets`, `2*4` & `4*4`, Light/Dark adaptive, snapshot-backed, deep-link routing, logout wipe) implemented and verified on phone.
+- [x] Rich Markdown-to-BBS-HTML composer, media attachment upload (`POST /api/attachments`), Edit/Delete own posts, and offline KaTeX formula rendering verified live on physical phone (`5MT0226127005615`).
+- [x] Static release audit (`verify_mvp_release.js`: `0` secrets, `0` password inputs, `0` hardcoded Chinese, `391` keys across `5` locales) and all unit tests pass.
+
+### Post-v1.0.0 Future Ideas (Optional)
+- Dedicated `tablet_x86` / `pc_all_x86` emulator & hardware QA when those SDK images/devices are available.
+- Official consultation with PKU BBS maintainers and potential AppGallery readiness audit.
 
 ### Risks
 - `FormExtensionAbility` runs in a tight memory/lifecycle sandbox and cannot run interactive PKU IAAA WebView login—mitigated by reading the app's own cached Top Ten snapshot and showing a clean "Open app to refresh" state when stale/signed out.

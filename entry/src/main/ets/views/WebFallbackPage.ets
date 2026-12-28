@@ -7,7 +7,7 @@ import {
   sanitizeUrlForLog
 } from '@pkubbs/common_core';
 import { HostAllowlist, PKU_BBS_ORIGIN } from '@pkubbs/common_network';
-import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
+import { DesignTokens } from '@pkubbs/common_ui';
 import { WebFallbackParam } from '../model/NavRouteParams';
 
 @Component
@@ -28,11 +28,6 @@ export struct WebFallbackPage {
 
   build() {
     Column() {
-      UnofficialBanner({
-        message: $r('app.string.unofficial_banner_short'),
-        isWarning: false,
-        compact: true
-      })
 
       Column({ space: 4 }) {
         Row({ space: DesignTokens.SPACE_SM }) {

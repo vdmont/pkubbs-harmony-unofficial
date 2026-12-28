@@ -8,6 +8,8 @@ import {
   CorpusDirectory,
   CreateReplyRequest,
   CreateTopicRequest,
+  EditPostRequest,
+  EditPostSeed,
   HomeFeedData,
   NotificationsPage,
   PostFloor,
@@ -440,6 +442,148 @@ export class PkuBbsRepository implements BbsRepository {
     await this.ensureCsrfToken();
     const url: string = `${PKU_BBS_ORIGIN}/api/attachments/uploads/${attachmentId}`;
     await this.httpClient.deleteRequest(url);
+  }
+
+  /**
+   * Opens a notification via verified `POST /api/notifications/<id>/open` to mark it read
+   * and retrieve its canonical target route (e.g., `/topics/<id>?post=<id>`).
+   * ZERO automatic retries on POST.
+   */
+  async openNotification(notificationId: string): Promise<string> {
+    const safeId: string = notificationId.trim();
+    if (!/^\d+$/.test(safeId)) {
+      return '';
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/notifications/${encodeURIComponent(safeId)}/open`;
+    const resp: BbsJsonPostResponse = await this.httpClient.postJson(url, '{}');
+    try {
+      const parsed: Record<string, Object | undefined> = JSON.parse(resp.bodyText) as Record<string, Object | undefined>;
+      const target: Object | undefined = parsed['target'];
+      if (typeof target === 'string') {
+        return target.trim();
+      }
+    } catch (_err) {
+      // Ignore parse warning
+    }
+    return '';
+  }
+
+  /**
+   * Fetches an editable post seed via verified `GET /api/content/posts/<postId>` for Edit mode.
+   * Returns raw TipTap source HTML (no server-side hljs spans or pre-rendered KaTeX markup).
+   */
+  async getPostForEdit(postId: string): Promise<EditPostSeed> {
+    const safePostId: string = postId.trim();
+    if (!/^\d+$/.test(safePostId)) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Invalid post ID');
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/content/posts/${encodeURIComponent(safePostId)}`;
+    const bodyText: string = await this.httpClient.getJson(url);
+    try {
+      const root: Record<string, Object | undefined> = JSON.parse(bodyText) as Record<string, Object | undefined>;
+      const postObj: Record<string, Object | undefined> = (root['post'] !== undefined && typeof root['post'] === 'object')
+        ? (root['post'] as Record<string, Object | undefined>)
+        : root;
+      const title: string = typeof postObj['title'] === 'string' ? (postObj['title'] as string) : '';
+      const html: string = typeof postObj['html'] === 'string' ? (postObj['html'] as string) : '';
+      const editStamp: string = typeof postObj['editStamp'] === 'string'
+        ? (postObj['editStamp'] as string)
+        : (typeof postObj['editStamp'] === 'number' ? `${postObj['editStamp'] as number}` : '');
+      const attachments: UploadedMediaAttachment[] = [];
+      const rawAtts: Object | undefined = postObj['attachments'];
+      if (Array.isArray(rawAtts)) {
+        for (let i = 0; i < rawAtts.length; i++) {
+          const item: Record<string, Object | undefined> = rawAtts[i] as Record<string, Object | undefined>;
+          const idVal: Object | undefined = item['id'];
+          const idNum: number = typeof idVal === 'number'
+            ? idVal
+            : (typeof idVal === 'string' && /^\d+$/.test(idVal) ? parseInt(idVal, 10) : 0);
+          if (idNum > 0) {
+            attachments.push({
+              id: idNum,
+              uploadId: `${idNum}`,
+              url: typeof item['url'] === 'string' ? (item['url'] as string) : `/media/attachments/${idNum}`,
+              filename: typeof item['filename'] === 'string' ? (item['filename'] as string) : `${idNum}`,
+              isImage: item['isImage'] !== false,
+              temporary: false,
+              sizeBytes: typeof item['size'] === 'number' ? (item['size'] as number) : 0
+            });
+          }
+        }
+      }
+      return {
+        postId: safePostId,
+        title: title,
+        html: html,
+        editStamp: editStamp,
+        attachments: attachments
+      };
+    } catch (err) {
+      if (err instanceof AppError) {
+        throw err;
+      }
+      throw new AppError(AppErrorCode.PARSE_ERROR, 'Failed to parse post for editing');
+    }
+  }
+
+  /**
+   * Edits an existing post via verified `POST /api/posts/<postId>/revisions`.
+   * ZERO automatic retries on POST.
+   */
+  async editPost(req: EditPostRequest): Promise<PublishPostResult> {
+    const safePostId: string = req.postId.trim();
+    const safeTitle: string = req.title.trim();
+    const safeBody: string = req.plainBody;
+    if (!/^\d+$/.test(safePostId)) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Invalid post ID');
+    }
+    if (safeTitle.length === 0) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Title cannot be empty');
+    }
+    if (ComposeFormatUtil.computeTitleWidth(safeTitle) > TITLE_MAX_WIDTH) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Title exceeds maximum weighted width');
+    }
+    if (safeBody.trim().length === 0) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Body cannot be empty');
+    }
+    if (safeBody.length > BODY_MAX_CHARS) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Body exceeds maximum length');
+    }
+    await this.ensureCsrfToken();
+    const html: string = MarkdownToBbsHtml.toHtml(safeBody);
+    if (html.length > HTML_MAX_BYTES) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Formatted body exceeds maximum HTML size');
+    }
+    const url: string = `${PKU_BBS_ORIGIN}/api/posts/${encodeURIComponent(safePostId)}/revisions`;
+    const payload: Record<string, Object> = {
+      'title': safeTitle,
+      'html': html,
+      'mediaIds': req.mediaIds ?? [],
+      'keepAttachmentIds': req.keepAttachmentIds ?? [],
+      'editStamp': req.editStamp,
+      'signature': 'none',
+      'submissionKey': req.submissionKey.length > 0 ? req.submissionKey : ComposeFormatUtil.generateSubmissionKey()
+    };
+    const resp: BbsJsonPostResponse = await this.httpClient.postJson(url, JSON.stringify(payload));
+    this.threadDetailCache.clear();
+    return { location: this.extractLocationFromResponse(resp.bodyText) };
+  }
+
+  /**
+   * Deletes an existing post via verified `POST /api/posts/<postId>/delete`.
+   * ZERO automatic retries on POST.
+   */
+  async deletePost(postId: string): Promise<void> {
+    const safePostId: string = postId.trim();
+    if (!/^\d+$/.test(safePostId)) {
+      throw new AppError(AppErrorCode.UNKNOWN, 'Invalid post ID');
+    }
+    await this.ensureCsrfToken();
+    const url: string = `${PKU_BBS_ORIGIN}/api/posts/${encodeURIComponent(safePostId)}/delete`;
+    await this.httpClient.postJson(url, JSON.stringify({ note: '' }));
+    this.threadDetailCache.clear();
   }
 
   /**

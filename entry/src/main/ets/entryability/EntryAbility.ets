@@ -18,10 +18,12 @@ import {
   APP_STORAGE_FONT_SCALE,
   APP_STORAGE_HISTORY_VERSION,
   APP_STORAGE_IMAGE_POLICY,
+  APP_STORAGE_IS_DARK_MODE,
   APP_STORAGE_NAV_DEPTH,
   APP_STORAGE_OFFLINE_VERSION,
   APP_STORAGE_PENDING_DEEP_LINK,
   APP_STORAGE_PROFILE_VERSION,
+  APP_STORAGE_THREAD_FEED,
   APP_STORAGE_THREAD_LAYOUT,
   APP_STORAGE_THEME_MODE,
   APP_STORAGE_TRANSLATION_CONFIGURED,
@@ -88,9 +90,13 @@ export default class EntryAbility extends UIAbility {
     this.captureDeepLink(want);
   }
 
-  onConfigurationUpdate(_newConfig: Configuration): void {
+  onConfigurationUpdate(newConfig: Configuration): void {
     const current: number = AppStorage.get<number>('pkubbs_config_version') ?? 0;
     AppStorage.setOrCreate('pkubbs_config_version', current + 1);
+    const themeMode: ThemeMode = AppStorage.get<ThemeMode>(APP_STORAGE_THEME_MODE) ?? ThemeMode.SYSTEM;
+    const isDark: boolean = themeMode === ThemeMode.DARK ||
+      (themeMode === ThemeMode.SYSTEM && newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
+    AppStorage.setOrCreate(APP_STORAGE_IS_DARK_MODE, isDark);
   }
 
   private captureDeepLink(want: Want): void {
@@ -152,6 +158,7 @@ export default class EntryAbility extends UIAbility {
       const threadLayout: ThreadLayoutMode = AppServices.preferencesStore.getThreadLayoutMode();
       const boardSort: BoardSortMode = AppServices.preferencesStore.getBoardSortMode();
       const boardFeed: BoardFeedMode = AppServices.preferencesStore.getBoardFeedMode();
+      const threadFeed: BoardFeedMode = AppServices.preferencesStore.getThreadFeedMode();
       const appLang: AppLanguage = AppServices.preferencesStore.getAppLanguage();
       const transEnabled: boolean = AppServices.preferencesStore.getTranslationEnabled();
       const transProviderKind: TranslationProviderKind = AppServices.preferencesStore.getTranslationProviderKind();
@@ -183,6 +190,11 @@ export default class EntryAbility extends UIAbility {
       AppStorage.setOrCreate(APP_STORAGE_THREAD_LAYOUT, threadLayout);
       AppStorage.setOrCreate(APP_STORAGE_BOARD_SORT, boardSort);
       AppStorage.setOrCreate(APP_STORAGE_BOARD_FEED, boardFeed);
+      AppStorage.setOrCreate(APP_STORAGE_THREAD_FEED, threadFeed);
+      const sysColorMode: ConfigurationConstant.ColorMode | undefined = this.context.config?.colorMode;
+      const initialDark: boolean = themeMode === ThemeMode.DARK ||
+        (themeMode === ThemeMode.SYSTEM && sysColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
+      AppStorage.setOrCreate(APP_STORAGE_IS_DARK_MODE, initialDark);
       AppStorage.setOrCreate(APP_STORAGE_APP_LANGUAGE, appLang);
       AppStorage.setOrCreate(APP_STORAGE_EFFECTIVE_LANG, effectiveLang);
       AppStorage.setOrCreate(APP_STORAGE_BOARD_LOCALE_VERSION, 0);

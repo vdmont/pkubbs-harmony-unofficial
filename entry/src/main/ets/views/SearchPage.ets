@@ -17,7 +17,7 @@ import {
 } from '@pkubbs/common_core';
 import { HostAllowlist, HtmlStructureInspector, PKU_BBS_HOME_URL, PKU_BBS_ORIGIN } from '@pkubbs/common_network';
 import { CachedPayloadRecord } from '@pkubbs/common_storage';
-import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
+import { DesignTokens } from '@pkubbs/common_ui';
 import { AppServices } from '../services/AppServices';
 
 interface LocalThreadSearchItem {
@@ -244,11 +244,6 @@ export struct SearchPage {
 
   build() {
     Column() {
-      UnofficialBanner({
-        message: $r('app.string.unofficial_banner_short'),
-        isWarning: false,
-        compact: true
-      })
 
       // Native search top bar
       Column({ space: DesignTokens.SPACE_SM }) {

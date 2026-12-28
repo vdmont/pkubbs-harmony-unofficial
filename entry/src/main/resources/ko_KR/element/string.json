@@ -1515,6 +1515,54 @@
     {
       "name": "compose_confirm_attachments_prefix",
       "value": "첨부: "
+    },
+    {
+      "name": "compose_title_edit",
+      "value": "게시글 수정"
+    },
+    {
+      "name": "floor_action_edit",
+      "value": "수정"
+    },
+    {
+      "name": "floor_action_delete",
+      "value": "삭제"
+    },
+    {
+      "name": "floor_delete_confirm_title",
+      "value": "이 글을 삭제할까요?"
+    },
+    {
+      "name": "floor_delete_confirm_body",
+      "value": "삭제하면 이 내용이 게시글에서 제거됩니다. 계속하시겠습니까? (자동 재시도 없음)"
+    },
+    {
+      "name": "floor_deleting",
+      "value": "삭제 중..."
+    },
+    {
+      "name": "floor_delete_success",
+      "value": "삭제되었습니다"
+    },
+    {
+      "name": "notif_target_unavailable",
+      "value": "해당 게시글이 삭제되었거나 접근할 수 없습니다"
+    },
+    {
+      "name": "offline_not_saved",
+      "value": "저장 안 됨"
+    },
+    {
+      "name": "settings_section_thread_feed",
+      "value": "게시글 댓글 로드 방식"
+    },
+    {
+      "name": "thread_more_tools",
+      "value": "더 보기 도구"
+    },
+    {
+      "name": "thread_translate_not_ready",
+      "value": "먼저 설정에서 번역 기능을 켜고 구성해 주세요"
     }
   ]
 }

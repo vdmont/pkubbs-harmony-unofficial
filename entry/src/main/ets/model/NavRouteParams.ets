@@ -8,7 +8,7 @@ export const ROUTE_NOTIFICATIONS: string = 'Notifications';
 export const ROUTE_COMPOSE: string = 'Compose';
 
 export interface ComposeRouteParam {
-  mode: 'new_topic' | 'reply';
+  mode: 'new_topic' | 'reply' | 'edit';
   boardSlug: string;
   boardName: string;
   boardAnonymous: boolean;
@@ -19,6 +19,7 @@ export interface ComposeRouteParam {
   parentFloorNumber: number;
   parentAuthor: string;
   parentSnippet: string;
+  editPostId?: string;
 }
 
 export interface BoardRouteParam {

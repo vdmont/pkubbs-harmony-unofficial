@@ -133,6 +133,12 @@ export interface PostFloor {
   userReaction?: string;
   canReact?: boolean;
   showReactions?: boolean;
+  bodyHtml?: string;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  deleted?: boolean;
+  marked?: boolean;
+  undeletable?: boolean;
 }
 
 export interface PostReactionResult {
@@ -316,6 +322,24 @@ export interface CreateReplyRequest {
   anonymous: boolean;
   submissionKey: string;
   mediaIds?: number[];
+}
+
+export interface EditPostSeed {
+  postId: string;
+  title: string;
+  html: string;
+  editStamp: string;
+  attachments: UploadedMediaAttachment[];
+}
+
+export interface EditPostRequest {
+  postId: string;
+  title: string;
+  plainBody: string;
+  editStamp: string;
+  mediaIds?: number[];
+  keepAttachmentIds?: number[];
+  submissionKey: string;
 }
 
 export interface PublishPostResult {

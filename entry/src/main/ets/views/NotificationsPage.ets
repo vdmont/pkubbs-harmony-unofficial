@@ -15,7 +15,7 @@ import {
   SafeLogger,
   ThreadSummary
 } from '@pkubbs/common_core';
-import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
+import { DesignTokens } from '@pkubbs/common_ui';
 import { AppServices } from '../services/AppServices';
 import { AvatarImageView } from './AvatarImageView';
 
@@ -33,6 +33,7 @@ export struct NotificationsPageView {
   @State isLoadingMore: boolean = false;
   @State errorMessage: ResourceStr | string = '';
   @State sessionExpired: boolean = false;
+  @State openingId: string = '';
   onBack: () => void = () => {};
   onOpenThread: (thread: ThreadSummary) => void = () => {};
   onOpenBoard: (board: BoardInfo) => void = () => {};
@@ -101,8 +102,22 @@ export struct NotificationsPageView {
     }
   }
 
-  private handleItemTap(item: NotificationItem): void {
-    const path: string = item.targetPath;
+  private normalizeNotificationPath(rawPath: string): string {
+    let trimmed: string = rawPath.trim();
+    if (trimmed.startsWith('https://bbs.pku.edu.cn')) {
+      trimmed = trimmed.substring('https://bbs.pku.edu.cn'.length);
+    } else if (trimmed.startsWith('http://bbs.pku.edu.cn')) {
+      trimmed = trimmed.substring('http://bbs.pku.edu.cn'.length);
+    }
+    const hashIdx: number = trimmed.indexOf('#');
+    if (hashIdx >= 0) {
+      trimmed = trimmed.substring(0, hashIdx);
+    }
+    return trimmed;
+  }
+
+  private routeNativeTarget(rawTarget: string, item: NotificationItem): boolean {
+    const path: string = this.normalizeNotificationPath(rawTarget);
     if (path.startsWith('/topics/') || path.startsWith('/posts/')) {
       this.onOpenThread({
         id: path,
@@ -115,7 +130,9 @@ export struct NotificationsPageView {
         pinned: false,
         detailPath: path
       });
-    } else if (path.startsWith('/boards/')) {
+      return true;
+    }
+    if (path.startsWith('/boards/')) {
       const slug: string = path.substring('/boards/'.length).split('?')[0].split('/')[0];
       if (slug.length > 0) {
         this.onOpenBoard({
@@ -126,9 +143,40 @@ export struct NotificationsPageView {
           zoneName: '',
           description: ''
         });
+        return true;
       }
-    } else {
-      this.onOpenWebFallback('/notifications', '');
+    }
+    return false;
+  }
+
+  private async handleItemTap(item: NotificationItem): Promise<void> {
+    if (this.openingId === item.id) {
+      return;
+    }
+    if (this.routeNativeTarget(item.targetPath, item)) {
+      if (item.unread) {
+        AppServices.bbsRepository.openNotification(item.id).catch(() => {});
+      }
+      return;
+    }
+    this.openingId = item.id;
+    try {
+      const target: string = await AppServices.bbsRepository.openNotification(item.id);
+      if (target.length > 0 && this.routeNativeTarget(target, item)) {
+        return;
+      }
+      this.errorMessage = $r('app.string.notif_target_unavailable');
+    } catch (err) {
+      if (err instanceof AppError && err.code === AppErrorCode.SESSION_EXPIRED) {
+        this.sessionExpired = true;
+        this.errorMessage = $r('app.string.error_session_expired');
+        AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, AuthState.EXPIRED);
+      } else {
+        SafeLogger.warn(`Open notification failed: ${String(err)}`);
+        this.errorMessage = $r('app.string.notif_target_unavailable');
+      }
+    } finally {
+      this.openingId = '';
     }
   }
 
@@ -151,12 +199,6 @@ export struct NotificationsPageView {
 
   build() {
     Column() {
-      UnofficialBanner({
-        message: $r('app.string.unofficial_banner_short'),
-        isWarning: false,
-        compact: true
-      })
-
       // Native top bar
       Row({ space: DesignTokens.SPACE_SM }) {
         Button({ type: ButtonType.Circle }) {
@@ -181,19 +223,6 @@ export struct NotificationsPageView {
           .fontWeight(FontWeight.Bold)
           .fontColor($r('sys.color.font_primary'))
           .layoutWeight(1)
-
-        Button({ type: ButtonType.Circle }) {
-          SymbolGlyph($r('sys.symbol.link'))
-            .fontSize(18)
-            .fontColor([$r('sys.color.icon_primary')])
-        }
-        .width(40)
-        .height(40)
-        .backgroundColor($r('sys.color.comp_background_tertiary'))
-        .accessibilityText($r('app.string.notif_open_web'))
-        .onClick(() => {
-          this.onOpenWebFallback('/notifications', '');
-        })
 
         Button({ type: ButtonType.Circle }) {
           SymbolGlyph($r('sys.symbol.arrow_clockwise'))

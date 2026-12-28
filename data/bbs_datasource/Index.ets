@@ -22,6 +22,7 @@ export {
   PreviewBlockKind,
   PreviewBlock
 } from './src/main/ets/parser/MarkdownToBbsHtml';
+export { BbsHtmlToBlocks } from './src/main/ets/parser/BbsHtmlToBlocks';
 export { PkuBbsRepository, CachedDataResult, CacheHitSource } from './src/main/ets/repository/PkuBbsRepository';
 export { OpenAiCompatibleTranslationProvider, TRANSLATION_API_KEY_ALIAS } from './src/main/ets/translation/OpenAiCompatibleTranslationProvider';
 export { MyMemoryTranslationProvider } from './src/main/ets/translation/MyMemoryTranslationProvider';

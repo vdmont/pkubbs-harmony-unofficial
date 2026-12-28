@@ -591,12 +591,6 @@ struct Index {
     } else if (name === ROUTE_DIAGNOSTICS) {
       NavDestination() {
         Column() {
-          UnofficialBanner({
-            message: $r('app.string.unofficial_banner_short'),
-            isWarning: false,
-            compact: true
-          })
-
           Row({ space: DesignTokens.SPACE_SM }) {
             Button({ type: ButtonType.Circle }) {
               SymbolGlyph($r('sys.symbol.chevron_left'))
@@ -657,12 +651,6 @@ struct Index {
   private MainShell() {
     Navigation(this.navPathStack) {
       Column() {
-        UnofficialBanner({
-          message: $r('app.string.unofficial_banner_short'),
-          isWarning: false,
-          compact: true
-        })
-
         if (this.isOffline) {
           UnofficialBanner({
             message: $r('app.string.offline_banner'),

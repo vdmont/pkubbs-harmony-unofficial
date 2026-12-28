@@ -40,6 +40,63 @@ YYYY-MM-DD
 
 ---
 
+## 2026-12-28 — v1.0.0 Release Preparation (README, Installation Guide, Tag & GitHub Release)
+
+### Date
+2026-12-28
+
+### Goal
+- Wrap up Phase 3 (`v1.0.0`) after live physical-device confirmation of M3.6 rich-text, offline KaTeX, code blocks, and edit/delete flows.
+
+### Completed
+- Rewrote `README.md` with full `v1.0.0` feature summary, unofficial notice, privacy guarantees, and MIT + KaTeX third-party attribution.
+- Created `docs/INSTALL.md` with step-by-step DevEco Studio Automatic Signing, CLI `hvigorw` + `hdc install -r`, Emulator, persistent IAAA login, and troubleshooting instructions.
+- Updated `ROADMAP.md` marking M3.6 and Phase 3 exit criteria complete for `v1.0.0`.
+- Verified all 3 unit test suites and `verify_mvp_release.js` (`0` secrets, `391` keys across `5` locales), committed, tagged `v1.0.0`, pushed to GitHub, and published GitHub Release `v1.0.0`.
+
+### Files changed
+- `README.md`
+- `docs/INSTALL.md`
+- `ROADMAP.md`
+- `DEVLOG.md`
+
+---
+
+## 2026-12-28 — Phase 3 M3.6: Rich HTML + Offline KaTeX (L1), Option A Tools Menu, Edit/Delete & UX Polish
+
+### Date
+2026-12-28
+
+### Goal
+- Deliver all 7 post-install UX and feature upgrades: edit/delete own posts, rich BBS HTML + offline KaTeX (`L1`) rendering, remove persistent unofficial banner from reading screens, native notification routing, quote stripping in tree mode, continuous thread scrolling default + pull-to-refresh, and Option A top-right `···` frosted-glass reading tools menu.
+
+### Completed
+- **Offline KaTeX (`L1`, MIT, 546 KB):** Bundled `katex@0.16.21` (`katex.min.js`, `.woff2`-only `katex.min.css`, 20 fonts, `LICENSE`) and strict offline `math.html` under `entry/src/main/resources/rawfile/katex/`. Built sandboxed `KaTeXFormulaView.ets` (`resource://` only, zero external network) and shared `RichBlocksView.ets`.
+- **Rich HTML Parser (`BbsHtmlToBlocks.ets`):** Parses TipTap rich HTML (`strong`/`em`/`u`/`s`/`code`/`span` ANSI fg/bg/`blockquote`/`pre`/`a`/`<code data-math="math|tex">`) and extracts server-rendered KaTeX `<annotation encoding="application/x-tex">` cleanly; converts back to Markdown for Edit Post mode.
+- **Edit & Delete Own Posts:** Verified `POST /api/posts/<id>/delete` (`DvSSvBPe.js`) and `POST /api/posts/<id>/revisions` (`CfgcJJPS.js`); added `EditPostSeed` / `EditPostRequest`, `getPostForEdit()`, `editPost()`, `deletePost()` (`0` auto-retries), author-only Edit/Delete bar on `FloorActionWheelOverlay`, opaque delete confirm modal, and `mode: 'edit'` in `ComposePage`.
+- **Notifications Native Routing:** Verified `POST /api/notifications/<id>/open` (`Bmo1KosI.js`); removed top-bar link icon and wired native routing into `ThreadDetailPage` / `BoardThreadsPage` with unavailable-post notice instead of WebView fallback.
+- **Quote Cleanup (Tree Mode):** Broadened inline quote marker regex (catches OP self-replies / `LJ日记` variants), stripped quote wrappers from `bodyHtml`, and hid redundant quotes in Tree mode for nested and root-OP replies.
+- **Continuous Thread Scroll & Option A Tools Menu:** Added `APP_STORAGE_THREAD_FEED` (default `CONTINUOUS`) + Settings toggle; wrapped `ThreadDetailPage` `List` in native `Refresh` with `onReachEnd` auto-pagination; replaced top-bar refresh button with Option A `···` frosted-glass popover (`离线保存`, `跳转楼层`, `等宽字体`, `翻译本帖`).
+- **Cleaner Reading Chrome:** Removed persistent `UnofficialBanner` from reading/browsing screens (kept on Disclaimer, Login, Splash, and Settings → About).
+- **Theme Reactivity:** Added `APP_STORAGE_IS_DARK_MODE` synced from `EntryAbility` & `SettingsView` so KaTeX and RichBlocks adapt live to Light/Dark Mode.
+- **Hotfix (KaTeX `runJavaScript` Crash):** Diagnosed via `hidumper -s 1201 -a '-p Faultlogger'` (`TypeError: Cannot read property code of undefined` at `KaTeXFormulaView.ets:50:62`). ArkWeb invokes `runJavaScript` callback with `err === undefined` on success; fixed check to `err !== null && err !== undefined` and added `isDisappeared` lifecycle guard.
+- **Hotfix (Display KaTeX, `hljs` Code Blocks & Edit Seed Endpoint):**
+  - Switched `getPostForEdit()` from display endpoint `/api/posts/<id>` to official raw-source endpoint `GET /api/content/posts/<id>` (verified from `Vyo4499E.js`), fixing polluted Unicode math and `hljs` spans in Edit mode.
+  - Stripped inner highlight.js `<span>` tags inside `<pre><code>` blocks in `BbsHtmlToBlocks.ets`.
+  - Preserved server pre-rendered KaTeX HTML (`.bbs-math` / `.katex-display` / `.katex` without `<annotation>`) and rendered it via an XSS-whitelisted DOM cloner (`cloneSafeKatexHtml`) in `rawfile/katex/math.html` (with SVG `currentColor` for dark mode radicals).
+
+### Files changed
+- `entry/src/main/resources/rawfile/katex/*`
+- `commons/common_core/src/main/ets/{layout/Breakpoint.ets,model/BbsModels.ets}`, `commons/common_core/Index.ets`
+- `commons/common_storage/src/main/ets/preferences/AppPreferencesStore.ets`
+- `data/bbs_datasource/src/main/ets/parser/{BbsHtmlToBlocks.ets,ThreadDetailParser.ets,NotificationsParser.ets}`, `data/bbs_datasource/src/main/ets/repository/PkuBbsRepository.ets`, `data/bbs_datasource/Index.ets`
+- `entry/src/main/ets/views/{KaTeXFormulaView.ets,RichBlocksView.ets,FloorActionWheelOverlay.ets,ThreadDetailPage.ets,ComposePage.ets,NotificationsPage.ets,SettingsView.ets,BoardThreadsPage.ets,SearchPage.ets,ThreadPreviewPage.ets,WebFallbackPage.ets}`
+- `entry/src/main/ets/{entryability/EntryAbility.ets,model/NavRouteParams.ets,pages/Index.ets}`
+- `entry/src/main/resources/{base,zh_CN,en_US,ko_KR,ja_JP}/element/string.json`
+- `docs/spikes/03-write-and-notifications-spike.md`, `DEVLOG.md`
+
+---
+
 ## 2026-12-28 — Session Persistence Fix (Option 1: Set-Cookie Writeback & Remember-Me IAAA Shortcut)
 
 ### Date

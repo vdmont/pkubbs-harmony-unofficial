@@ -115,7 +115,12 @@ function extractTargetPath(obj: NuxtValue): string {
     return `/posts/${postId}`;
   }
   const target: NuxtValue | null = obj.get('target');
-  if (target !== null && target.kind === 'object') {
+  if (target !== null && target.kind === 'string') {
+    const rawTarget: string = target.asString().trim();
+    if (rawTarget.startsWith('/topics/') || rawTarget.startsWith('/posts/') || rawTarget.startsWith('/boards/')) {
+      return rawTarget;
+    }
+  } else if (target !== null && target.kind === 'object') {
     const tId: string = (target.get('topicId')?.asString() ?? '').trim();
     if (tId.length > 0 && tId !== '0') {
       return `/topics/${tId}`;

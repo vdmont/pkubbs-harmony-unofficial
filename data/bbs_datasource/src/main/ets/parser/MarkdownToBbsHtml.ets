@@ -36,6 +36,7 @@ export interface InlineStyleSpan {
   color: string;
   bgColor: string;
   linkUrl: string;
+  mathHtml?: string;
 }
 
 export type PreviewBlockKind = 'paragraph' | 'blockquote' | 'code_block' | 'math_block' | 'image' | 'blank';
@@ -48,6 +49,7 @@ export interface PreviewBlock {
   rawText: string;
   imageUrl: string;
   imageAlt: string;
+  mathHtml?: string;
 }
 
 const SAFE_MEDIA_PATH_RE: RegExp = /^\/media\/(?:attachments\/[1-9]\d*|uploads\/[1-9]\d*|highlights\/[1-9]\d*\/[1-9]\d*)$/;

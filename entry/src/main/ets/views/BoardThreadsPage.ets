@@ -20,7 +20,7 @@ import {
   SafeLogger,
   ThreadSummary
 } from '@pkubbs/common_core';
-import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
+import { DesignTokens } from '@pkubbs/common_ui';
 import { CachedDataResult } from '@pkubbs/bbs_datasource';
 import { BoardRouteParam, ComposeRouteParam } from '../model/NavRouteParams';
 import { AppServices } from '../services/AppServices';
@@ -377,11 +377,6 @@ export struct BoardThreadsPage {
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
       Column() {
-        UnofficialBanner({
-          message: $r('app.string.unofficial_banner_short'),
-          isWarning: false,
-          compact: true
-        })
 
         // Native top bar
         Row({ space: 6 }) {

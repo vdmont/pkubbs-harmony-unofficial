@@ -1,4 +1,5 @@
 import { PostAttachment, PostFloor, SafeLogger, ThreadDetailPage } from '@pkubbs/common_core';
+import { BbsHtmlToBlocks } from './BbsHtmlToBlocks';
 import { HtmlEntityUtil } from './HtmlEntityUtil';
 import { NuxtDevalueParser, NuxtValue } from './NuxtDevalueParser';
 
@@ -173,7 +174,7 @@ function maskImgHint(url: string): string {
   return url.split('/').slice(0, 3).join('/').replace(/\/\d+/g, '/<num>');
 }
 
-const INLINE_QUOTE_MARKER_REGEX: RegExp = /^\s*(?:\u3010\s*\u5728\s+.+?\s+\u7684\u5927\u4f5c\u4e2d\u63d0\u5230\s*[:\uff1a]\s*\u3011|.+?\s+\u5728\s*(?:ta|\u4ed6|\u5979|\u5176)\s*\u7684(?:\u5e16\u5b50|\u5927\u4f5c)\u4e2d\u63d0\u5230\s*[:\uff1a])\s*$/i;
+const INLINE_QUOTE_MARKER_REGEX: RegExp = /^\s*(?:\u3010\s*\u5728\s+.+?\s*\u7684(?:\u5927\u4f5c|\u5e16\u5b50)\u4e2d\u63d0\u5230\s*[:\uff1a]\s*\u3011|.+?\s*\u5728\s*.+?\s*\u7684(?:\u5e16\u5b50|\u5927\u4f5c)\u4e2d\u63d0\u5230\s*[:\uff1a])\s*$/i;
 const READING_QUOTE_DIV_REGEX: RegExp = /<div\b[^>]*class\s*=\s*["'][^"']*\breading-quote\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi;
 const BLOCKQUOTE_TAG_REGEX: RegExp = /<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi;
 const QUOTEHEAD_P_REGEX: RegExp = /<p\b[^>]*class\s*=\s*["'][^"']*\bquotehead\b[^"']*["'][^>]*>[\s\S]*?<\/p>/gi;
@@ -208,8 +209,8 @@ function splitPlainTextInlineQuote(text: string): SplitBodyQuoteResult {
       quoteLines.push(lines[i].replace(/^\s*:\s?/, '').replace(/\s+$/g, ''));
     }
   }
-  // Extract author cleanly from "author 在 ta 的帖子中提到："
-  const authorMatch: RegExpExecArray | null = /^(.+?)\s+\u5728\s*(?:ta|\u4ed6|\u5979|\u5176)\s*\u7684(?:\u5e16\u5b50|\u5927\u4f5c)\u4e2d\u63d0\u5230\s*[:\uff1a]/i.exec(markerLine);
+  // Extract author cleanly from "author 在 ... 的帖子中提到："
+  const authorMatch: RegExpExecArray | null = /^(.+?)\s*\u5728\s*.+?\s*\u7684(?:\u5e16\u5b50|\u5927\u4f5c)\u4e2d\u63d0\u5230\s*[:\uff1a]/i.exec(markerLine);
   const authorName: string = authorMatch !== null ? authorMatch[1].trim() : '';
   const quotedBody: string = quoteLines.join('\n').trim();
   const inlineQuote: string = quotedBody.length > 0
@@ -255,7 +256,7 @@ function splitBodyAndInlineQuote(rawHtml: string, rawBodyFallback: string): Spli
   }
 
   const candidateText: string = strippedHtml.length > 0
-    ? HtmlEntityUtil.htmlToReadableText(strippedHtml)
+    ? HtmlEntityUtil.htmlToReadableText(BbsHtmlToBlocks.extractLatexFromKatexHtml(strippedHtml))
     : rawBodyFallback;
   const plainSplit: SplitBodyQuoteResult = splitPlainTextInlineQuote(candidateText);
   if (plainSplit.inlineQuote.length > 0) {
@@ -338,7 +339,7 @@ function extractQuotePostId(post: NuxtValue): string {
 function extractBodyText(post: NuxtValue): string {
   const rawHtml: string = post.get('html')?.asString() ?? '';
   if (rawHtml.length > 0) {
-    const fromHtml: string = HtmlEntityUtil.htmlToReadableText(rawHtml);
+    const fromHtml: string = HtmlEntityUtil.htmlToReadableText(BbsHtmlToBlocks.extractLatexFromKatexHtml(rawHtml));
     if (fromHtml.length > 0) {
       return fromHtml;
     }
@@ -683,7 +684,20 @@ export class ThreadDetailParser {
       ? canReplyExplicit.asBoolean(true)
       : true;
 
+    const canEditExplicit: NuxtValue | null = post.get('canEdit');
+    const canEdit: boolean = canEditExplicit !== null && canEditExplicit.kind === 'boolean'
+      ? canEditExplicit.asBoolean(false)
+      : false;
+    const canDeleteExplicit: NuxtValue | null = post.get('canDelete');
+    const canDelete: boolean = canDeleteExplicit !== null && canDeleteExplicit.kind === 'boolean'
+      ? canDeleteExplicit.asBoolean(false)
+      : false;
+    const deleted: boolean = post.get('deleted')?.asBoolean(false) ?? false;
+    const marked: boolean = post.get('marked')?.asBoolean(false) ?? false;
+    const undeletable: boolean = post.get('undeletable')?.asBoolean(false) ?? false;
+
     const rawHtml: string = post.get('html')?.asString() ?? '';
+    const cleanedBodyHtml: string = BbsHtmlToBlocks.stripInlineQuoteFromHtml(rawHtml);
     const rawFallbackBody: string = extractBodyText(post);
     const bodySplit: SplitBodyQuoteResult = splitBodyAndInlineQuote(
       rawHtml,
@@ -729,7 +743,13 @@ export class ThreadDetailParser {
       postTitle: postTitle,
       userReaction: userReaction,
       canReact: canReact,
-      showReactions: showReactions
+      showReactions: showReactions,
+      bodyHtml: cleanedBodyHtml,
+      canEdit: canEdit,
+      canDelete: canDelete,
+      deleted: deleted,
+      marked: marked,
+      undeletable: undeletable
     };
   }
 

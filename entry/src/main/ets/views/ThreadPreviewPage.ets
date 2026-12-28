@@ -5,7 +5,7 @@ import {
   SafeLogger
 } from '@pkubbs/common_core';
 import { HostAllowlist, PKU_BBS_ORIGIN } from '@pkubbs/common_network';
-import { DesignTokens, UnofficialBanner } from '@pkubbs/common_ui';
+import { DesignTokens } from '@pkubbs/common_ui';
 import { ThreadRouteParam } from '../model/NavRouteParams';
 import { AppServices } from '../services/AppServices';
 
@@ -56,11 +56,6 @@ export struct ThreadPreviewPage {
 
   build() {
     Column() {
-      UnofficialBanner({
-        message: $r('app.string.unofficial_banner_short'),
-        isWarning: false,
-        compact: true
-      })
 
       Row({ space: DesignTokens.SPACE_SM }) {
         Button({ type: ButtonType.Circle }) {

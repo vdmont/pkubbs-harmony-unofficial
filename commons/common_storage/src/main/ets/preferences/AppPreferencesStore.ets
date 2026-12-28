@@ -21,6 +21,7 @@ const KEY_IMAGE_POLICY: string = 'image_load_policy';
 const KEY_THREAD_LAYOUT: string = 'thread_layout_mode';
 const KEY_BOARD_SORT_MODE: string = 'board_sort_mode';
 const KEY_BOARD_FEED_MODE: string = 'board_feed_mode';
+const KEY_THREAD_FEED_MODE: string = 'thread_feed_mode';
 const KEY_HAD_VERIFIED_SESSION: string = 'had_verified_session';
 const KEY_APP_LANGUAGE: string = 'app_language';
 const KEY_TRANS_ENABLED: string = 'translation_enabled';
@@ -269,6 +270,36 @@ export class AppPreferencesStore {
     } catch (err) {
       const bizErr = err as BusinessError;
       SafeLogger.error(`Save board feed mode failed: code=${bizErr.code}`);
+    }
+  }
+
+  getThreadFeedMode(): BoardFeedMode {
+    if (this.prefs === null) {
+      return BoardFeedMode.CONTINUOUS;
+    }
+    try {
+      const raw: preferences.ValueType = this.prefs.getSync(KEY_THREAD_FEED_MODE, BoardFeedMode.CONTINUOUS);
+      if (raw === BoardFeedMode.PAGED) {
+        return BoardFeedMode.PAGED;
+      }
+      return BoardFeedMode.CONTINUOUS;
+    } catch (err) {
+      const bizErr = err as BusinessError;
+      SafeLogger.warn(`Read thread feed mode failed: code=${bizErr.code}`);
+      return BoardFeedMode.CONTINUOUS;
+    }
+  }
+
+  async setThreadFeedMode(mode: BoardFeedMode): Promise<void> {
+    if (this.prefs === null) {
+      return;
+    }
+    try {
+      this.prefs.putSync(KEY_THREAD_FEED_MODE, mode);
+      await this.prefs.flush();
+    } catch (err) {
+      const bizErr = err as BusinessError;
+      SafeLogger.error(`Save thread feed mode failed: code=${bizErr.code}`);
     }
   }
 

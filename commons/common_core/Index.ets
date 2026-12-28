@@ -22,6 +22,8 @@ export {
   APP_STORAGE_THREAD_LAYOUT,
   APP_STORAGE_BOARD_SORT,
   APP_STORAGE_BOARD_FEED,
+  APP_STORAGE_THREAD_FEED,
+  APP_STORAGE_IS_DARK_MODE,
   APP_STORAGE_BOOTSTRAP_READY,
   APP_STORAGE_UNREAD_COUNT,
   APP_STORAGE_PROFILE_VERSION,
@@ -72,6 +74,8 @@ export {
   UploadedMediaAttachment,
   CreateTopicRequest,
   CreateReplyRequest,
+  EditPostSeed,
+  EditPostRequest,
   PublishPostResult,
   BbsRepository
 } from './src/main/ets/model/BbsModels';

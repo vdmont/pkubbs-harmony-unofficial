@@ -12,6 +12,8 @@ import {
   APP_STORAGE_EFFECTIVE_LANG,
   APP_STORAGE_FEED_REFRESH_VERSION,
   APP_STORAGE_FONT_SCALE,
+  APP_STORAGE_IS_DARK_MODE,
+  APP_STORAGE_THREAD_FEED,
   APP_STORAGE_THREAD_LAYOUT,
   APP_STORAGE_TRANSLATION_CONFIGURED,
   APP_STORAGE_TRANSLATION_ENABLED,
@@ -19,6 +21,7 @@ import {
   AppError,
   AppErrorCode,
   AuthState,
+  BoardFeedMode,
   BoardInfo,
   BreakpointHelper,
   BreakpointType,
@@ -35,13 +38,14 @@ import {
   TranslationResult
 } from '@pkubbs/common_core';
 import { HostAllowlist, PKU_BBS_ORIGIN } from '@pkubbs/common_network';
-import { DesignTokens, GlassSurfaceHelper, UnofficialBanner } from '@pkubbs/common_ui';
-import { CachedDataResult, DisplayFloorItem, ThreadTreeBuilder } from '@pkubbs/bbs_datasource';
+import { DesignTokens, GlassSurfaceHelper } from '@pkubbs/common_ui';
+import { BbsHtmlToBlocks, CachedDataResult, DisplayFloorItem, ThreadTreeBuilder } from '@pkubbs/bbs_datasource';
 import { ComposeRouteParam, ThreadRouteParam } from '../model/NavRouteParams';
 import { AppServices } from '../services/AppServices';
 import { AuthenticatedImageView } from './AuthenticatedImageView';
 import { AvatarImageView } from './AvatarImageView';
 import { FloorActionWheelOverlay } from './FloorActionWheelOverlay';
+import { RichBlocksView } from './RichBlocksView';
 
 const REFRESH_COOLDOWN_MS: number = 3000;
 
@@ -50,6 +54,8 @@ export struct ThreadDetailPageView {
   @StorageProp(APP_STORAGE_FONT_SCALE) fontScale: FontScaleLevel = FontScaleLevel.DEFAULT;
   @StorageProp(APP_STORAGE_BREAKPOINT) currentBreakpoint: BreakpointType = BreakpointType.SM;
   @StorageLink(APP_STORAGE_THREAD_LAYOUT) layoutMode: ThreadLayoutMode = ThreadLayoutMode.FLAT;
+  @StorageProp(APP_STORAGE_THREAD_FEED) threadFeedMode: BoardFeedMode = BoardFeedMode.CONTINUOUS;
+  @StorageProp(APP_STORAGE_IS_DARK_MODE) isDarkMode: boolean = false;
   @StorageProp(APP_STORAGE_FEED_REFRESH_VERSION) @Watch('onExternalRefresh') feedRefreshVersion: number = 0;
   @StorageProp(APP_STORAGE_TRANSLATION_ENABLED) translationEnabled: boolean = false;
   @StorageProp(APP_STORAGE_TRANSLATION_CONFIGURED) translationConfigured: boolean = false;
@@ -82,6 +88,7 @@ export struct ThreadDetailPageView {
   @State opOnly: boolean = false;
   @State isFavorited: boolean = false;
   @State isLoading: boolean = false;
+  @State isPullRefreshing: boolean = false;
   @State isRefreshingInBackground: boolean = false;
   @State isLoadingMore: boolean = false;
   @State errorMessage: ResourceStr | string = '';
@@ -100,6 +107,8 @@ export struct ThreadDetailPageView {
   @State asciiMonospace: boolean = false;
   @State resumeFloorNumber: number = -1;
   @State showJumpModal: boolean = false;
+  @State showToolsMenu: boolean = false;
+  @State deleteTargetFloor: PostFloor | null = null;
   @State jumpFloorInput: string = '';
   @State jumpPageInput: string = '';
 
@@ -718,6 +727,7 @@ export struct ThreadDetailPageView {
     } finally {
       this.isLoading = false;
       this.isLoadingMore = false;
+      this.isPullRefreshing = false;
     }
   }
 
@@ -967,6 +977,117 @@ export struct ThreadDetailPageView {
     }
   }
 
+  private rootPostIdForQuote(): string {
+    if (this.posts.length === 0) {
+      return '';
+    }
+    return this.posts[0].rootPostId.length > 0 ? this.posts[0].rootPostId : this.posts[0].postId;
+  }
+
+  private shouldShowQuotedBlock(item: DisplayFloorItem): boolean {
+    if (item.floor.quotedText.length === 0) {
+      return false;
+    }
+    if (this.layoutMode === ThreadLayoutMode.FLAT) {
+      return true;
+    }
+    // In Tree mode, suppress redundant quotes for nested replies and replies targeting the main OP floor
+    const rootId: string = this.rootPostIdForQuote();
+    return item.depth === 0 && item.floor.parentPostId.length > 0 && item.floor.parentPostId !== rootId;
+  }
+
+  private canEditFloor(floor: PostFloor): boolean {
+    if (this.isSinglePost || floor.deleted === true) {
+      return false;
+    }
+    if (floor.canEdit === true) {
+      return true;
+    }
+    const me: string = AppServices.currentUserProfile?.nickname ?? '';
+    return me.length > 0 && floor.author === me && floor.marked !== true;
+  }
+
+  private canDeleteFloor(floor: PostFloor): boolean {
+    if (this.isSinglePost || floor.deleted === true || floor.undeletable === true) {
+      return false;
+    }
+    if (floor.canDelete === true) {
+      return true;
+    }
+    const me: string = AppServices.currentUserProfile?.nickname ?? '';
+    return me.length > 0 && floor.author === me;
+  }
+
+  private openEditCompose(floor: PostFloor): void {
+    const fallbackTopicMatch: RegExpExecArray | null = /\/topics\/(\d+)/.exec(
+      this.fullTopicPath.length > 0 ? this.fullTopicPath : this.activePath
+    );
+    const resolvedTopicId: string = this.topicId.length > 0
+      ? this.topicId
+      : (fallbackTopicMatch !== null ? fallbackTopicMatch[1] : '');
+    this.onOpenCompose({
+      mode: 'edit',
+      boardSlug: this.boardSlug,
+      boardName: this.boardName,
+      boardAnonymous: this.boardAnonymous,
+      topicId: resolvedTopicId,
+      threadDetailPath: this.activePath,
+      originalTitle: floor.postTitle ?? this.threadTitle,
+      parentPostId: '',
+      parentFloorNumber: -1,
+      parentAuthor: '',
+      parentSnippet: '',
+      editPostId: floor.postId
+    });
+  }
+
+  private async confirmDeleteFloor(): Promise<void> {
+    const target: PostFloor | null = this.deleteTargetFloor;
+    if (target === null || this.isActionBusy) {
+      return;
+    }
+    this.isActionBusy = true;
+    try {
+      await AppServices.bbsRepository.deletePost(target.postId);
+      this.deleteTargetFloor = null;
+      this.showToast($r('app.string.floor_delete_success'));
+      this.lastRefreshAt = 0;
+      await this.loadPage(1, true, true);
+    } catch (err) {
+      if (err instanceof AppError && err.code === AppErrorCode.SESSION_EXPIRED) {
+        AppStorage.setOrCreate(APP_STORAGE_AUTH_STATE, AuthState.EXPIRED);
+        this.showToast($r('app.string.error_session_expired'));
+      } else {
+        SafeLogger.warn(`Delete post failed: ${String(err)}`);
+        this.showToast(err instanceof AppError ? err.message : $r('app.string.error_load_failed'));
+      }
+      this.deleteTargetFloor = null;
+    } finally {
+      this.isActionBusy = false;
+    }
+  }
+
+  private handleRichLinkTap(url: string): void {
+    const trimmed: string = url.trim();
+    if (trimmed.length === 0) {
+      return;
+    }
+    const lower: string = trimmed.toLowerCase();
+    if (lower.startsWith('/topics/') || lower.startsWith('/posts/') ||
+      lower.startsWith('https://bbs.pku.edu.cn/topics/') ||
+      lower.startsWith('https://bbs.pku.edu.cn/posts/')) {
+      const rel: string = lower.startsWith('https://bbs.pku.edu.cn')
+        ? trimmed.substring('https://bbs.pku.edu.cn'.length)
+        : trimmed;
+      this.activePath = rel;
+      this.posts = [];
+      this.lastRefreshAt = 0;
+      this.loadInitialWithCache();
+      return;
+    }
+    this.onOpenWebFallback(trimmed, this.threadTitle);
+  }
+
   @Builder
   private FloorCard(item: DisplayFloorItem) {
     Row() {
@@ -1132,8 +1253,23 @@ export struct ThreadDetailPageView {
           .borderRadius({ topRight: 8, bottomRight: 8, topLeft: 2, bottomLeft: 2 })
         }
 
-        // Main floor text (strictly separated from quoted master-floor text — #4)
-        if (item.floor.bodyText.length > 0) {
+        // Main floor text: rich HTML + offline KaTeX when available; plain/monospace/translated fallback
+        if (!this.showTranslated && !this.asciiMonospace &&
+          item.floor.bodyHtml !== undefined && item.floor.bodyHtml.length > 0) {
+          RichBlocksView({
+            blocks: BbsHtmlToBlocks.parseHtml(item.floor.bodyHtml),
+            fontScale: this.fontScale,
+            isDark: this.isDarkMode,
+            showImagePlaceholders: false,
+            baseFontSize: 15,
+            onTapContent: (event: ClickEvent) => {
+              this.openWheelAt(item.floor, event);
+            },
+            onTapLink: (url: string) => {
+              this.handleRichLinkTap(url);
+            }
+          })
+        } else if (item.floor.bodyText.length > 0) {
           Text(this.displayFloorBody(item.floor))
             .fontSize(DesignTokens.scaledFont(this.asciiMonospace ? 13 : 15, this.fontScale))
             .fontFamily(this.asciiMonospace ? 'monospace' : 'sans-serif')
@@ -1146,8 +1282,8 @@ export struct ThreadDetailPageView {
             })
         }
 
-        // Indented quote block (hidden on nested Tree nodes to avoid repeating parent floor text)
-        if (item.floor.quotedText.length > 0 && (this.layoutMode === ThreadLayoutMode.FLAT || item.depth === 0)) {
+        // Indented quote block (suppressed in Tree mode for nested or OP-root replies — #5)
+        if (this.shouldShowQuotedBlock(item)) {
           Column({ space: 2 }) {
             Text($r('app.string.thread_quote_label'))
               .fontSize(10)
@@ -1236,6 +1372,16 @@ export struct ThreadDetailPageView {
       this.wheelFloor = null;
       return;
     }
+    if (this.showToolsMenu) {
+      this.showToolsMenu = false;
+      return;
+    }
+    if (this.deleteTargetFloor !== null) {
+      if (!this.isActionBusy) {
+        this.deleteTargetFloor = null;
+      }
+      return;
+    }
     if (this.showJumpModal) {
       this.showJumpModal = false;
       return;
@@ -1265,13 +1411,7 @@ export struct ThreadDetailPageView {
     Stack({ alignContent: Alignment.Bottom }) {
       // Layer 0: Full-bleed page chrome + scrolling content
       Column() {
-        UnofficialBanner({
-          message: $r('app.string.unofficial_banner_short'),
-          isWarning: false,
-          compact: true
-        })
-
-        // Native top bar (#3): Back | Board | Star | OP/All | Flat/Tree | Refresh
+        // Native top bar (#6 + #7 Option A): Back | Board | Star | OP/All | Flat/Tree | More (···)
         Row({ space: 6 }) {
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.chevron_left'))
@@ -1362,23 +1502,33 @@ export struct ThreadDetailPageView {
           })
 
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.arrow_clockwise'))
+            SymbolGlyph($r('sys.symbol.dot_grid_1x2'))
               .fontSize(17)
-              .fontColor([$r('sys.color.brand')])
+              .fontColor([this.showToolsMenu ? $r('sys.color.font_on_primary') : $r('sys.color.icon_primary')])
           }
           .width(36)
           .height(36)
-          .backgroundColor($r('sys.color.comp_background_tertiary'))
+          .backgroundColor(this.showToolsMenu ? $r('sys.color.brand') : $r('sys.color.comp_background_tertiary'))
           .hoverEffect(HoverEffect.Highlight)
-          .accessibilityText($r('app.string.action_refresh'))
+          .accessibilityText($r('app.string.thread_more_tools'))
           .keyboardShortcut('r', [ModifierKey.CTRL], () => {
             this.loadPage(1, true, true);
           })
           .keyboardShortcut(FunctionKey.F5, [], () => {
             this.loadPage(1, true, true);
           })
+          .keyboardShortcut(FunctionKey.DPAD_LEFT, [ModifierKey.CTRL], () => {
+            if (this.currentPage > 1) {
+              this.loadPage(this.currentPage - 1, true, false);
+            }
+          })
+          .keyboardShortcut(FunctionKey.DPAD_RIGHT, [ModifierKey.CTRL], () => {
+            if (this.currentPage < this.totalPages || this.hasMore) {
+              this.loadPage(this.currentPage + 1, true, false);
+            }
+          })
           .onClick(() => {
-            this.loadPage(1, true, true);
+            this.showToolsMenu = !this.showToolsMenu;
           })
         }
         .width('100%')
@@ -1386,10 +1536,11 @@ export struct ThreadDetailPageView {
         .backgroundColor($r('sys.color.comp_background_list_card'))
         .border({ width: { bottom: 0.5 }, color: $r('sys.color.comp_divider') })
 
+        Refresh({ refreshing: $$this.isPullRefreshing }) {
         List({ scroller: this.listScroller, space: DesignTokens.CARD_GAP }) {
           ListItem() {
             Column({ space: DesignTokens.CARD_GAP }) {
-              // Clean Title Card with compact power-reader utility strip
+              // Clean Title Card (Option A: reading tools moved to top-right ··· glass popover)
               Column({ space: 8 }) {
                 Text(this.showTranslated && this.translatedTitle.length > 0
                   ? this.translatedTitle
@@ -1400,101 +1551,6 @@ export struct ThreadDetailPageView {
                   .lineHeight(DesignTokens.scaledFont(27, this.fontScale))
                   .width('100%')
                   .copyOption(CopyOptions.LocalDevice)
-
-                if (this.posts.length > 0 && !this.isSinglePost) {
-                  Flex({ wrap: FlexWrap.Wrap }) {
-                    // Save Offline / Saved Offline
-                    Row({ space: 4 }) {
-                      SymbolGlyph(this.isSavedOffline
-                        ? $r('sys.symbol.checkmark_circle_fill')
-                        : $r('sys.symbol.checkmark_circle'))
-                        .fontSize(13)
-                        .fontColor([this.isSavedOffline ? $r('sys.color.font_on_primary') : $r('sys.color.brand')])
-                      Text(this.isSavingOffline
-                        ? $r('app.string.offline_saving')
-                        : (this.isSavedOffline ? $r('app.string.offline_saved_btn') : $r('app.string.offline_save_btn')))
-                        .fontSize(11)
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor(this.isSavedOffline ? $r('sys.color.font_on_primary') : $r('sys.color.brand'))
-                    }
-                    .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                    .margin({ right: 6, bottom: 6 })
-                    .backgroundColor(this.isSavedOffline ? $r('sys.color.brand') : $r('sys.color.comp_background_tertiary'))
-                    .borderRadius(DesignTokens.RADIUS_CAPSULE)
-                    .onClick(() => {
-                      this.toggleSaveOffline();
-                    })
-
-                    // Jump to Floor
-                    Row({ space: 4 }) {
-                      SymbolGlyph($r('sys.symbol.list_number'))
-                        .fontSize(13)
-                        .fontColor([$r('sys.color.icon_primary')])
-                      Text($r('app.string.jump_floor_btn'))
-                        .fontSize(11)
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor($r('sys.color.font_primary'))
-                    }
-                    .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                    .margin({ right: 6, bottom: 6 })
-                    .backgroundColor($r('sys.color.comp_background_tertiary'))
-                    .borderRadius(DesignTokens.RADIUS_CAPSULE)
-                    .hoverEffect(HoverEffect.Highlight)
-                    .keyboardShortcut(FunctionKey.DPAD_LEFT, [ModifierKey.CTRL], () => {
-                      if (this.currentPage > 1) {
-                        this.loadPage(this.currentPage - 1, true, false);
-                      }
-                    })
-                    .keyboardShortcut(FunctionKey.DPAD_RIGHT, [ModifierKey.CTRL], () => {
-                      if (this.currentPage < this.totalPages || this.hasMore) {
-                        this.loadPage(this.currentPage + 1, true, false);
-                      }
-                    })
-                    .onClick(() => {
-                      this.jumpFloorInput = '';
-                      this.jumpPageInput = `${this.currentPage}`;
-                      this.showJumpModal = true;
-                    })
-
-                    // ASCII / Monospace toggle
-                    Row({ space: 4 }) {
-                      SymbolGlyph($r('sys.symbol.doc_plaintext'))
-                        .fontSize(13)
-                        .fontColor([this.asciiMonospace ? $r('sys.color.font_on_primary') : $r('sys.color.icon_primary')])
-                      Text($r('app.string.ascii_mono_btn'))
-                        .fontSize(11)
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor(this.asciiMonospace ? $r('sys.color.font_on_primary') : $r('sys.color.font_primary'))
-                    }
-                    .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                    .margin({ right: 6, bottom: 6 })
-                    .backgroundColor(this.asciiMonospace ? $r('sys.color.brand') : $r('sys.color.comp_background_tertiary'))
-                    .borderRadius(DesignTokens.RADIUS_CAPSULE)
-                    .onClick(() => {
-                      this.asciiMonospace = !this.asciiMonospace;
-                    })
-
-                    // On-demand Translate toggle (M3.1)
-                    if (this.translationEnabled && this.translationConfigured) {
-                      Row({ space: 4 }) {
-                        Text(this.isTranslating
-                          ? $r('app.string.thread_translating')
-                          : (this.showTranslated ? $r('app.string.thread_show_original') : $r('app.string.thread_translate_btn')))
-                          .fontSize(11)
-                          .fontWeight(FontWeight.Medium)
-                          .fontColor(this.showTranslated ? $r('sys.color.font_on_primary') : $r('sys.color.brand'))
-                      }
-                      .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                      .margin({ right: 6, bottom: 6 })
-                      .backgroundColor(this.showTranslated ? $r('sys.color.brand') : $r('sys.color.comp_background_tertiary'))
-                      .borderRadius(DesignTokens.RADIUS_CAPSULE)
-                      .onClick(() => {
-                        this.toggleTranslation();
-                      })
-                    }
-                  }
-                  .width('100%')
-                }
 
                 if (this.offlineLoadedNotice) {
                   Text($r('app.string.offline_viewing_banner'))
@@ -1769,6 +1825,19 @@ export struct ThreadDetailPageView {
         .onScrollIndex((start: number) => {
           this.scheduleHistoryUpdate(start);
         })
+        .onReachEnd(() => {
+          if (this.threadFeedMode === BoardFeedMode.CONTINUOUS &&
+            this.hasMore && !this.isLoadingMore && !this.isLoading && !this.isSinglePost) {
+            this.loadPage(this.currentPage + 1, false, false);
+          }
+        })
+        }
+        .layoutWeight(1)
+        .width('100%')
+        .onRefreshing(() => {
+          this.lastRefreshAt = 0;
+          this.loadPage(1, true, true);
+        })
       }
       .width('100%')
       .height('100%')
@@ -1833,6 +1902,8 @@ export struct ThreadDetailPageView {
         FloorActionWheelOverlay({
           floor: this.wheelFloor,
           canReply: this.canReplyToFloor(this.wheelFloor),
+          canEdit: this.canEditFloor(this.wheelFloor),
+          canDelete: this.canDeleteFloor(this.wheelFloor),
           busy: this.isActionBusy,
           anchorX: this.wheelAnchorX,
           anchorY: this.wheelAnchorY,
@@ -1870,8 +1941,204 @@ export struct ThreadDetailPageView {
               this.openCorpusModal(this.wheelFloor);
             }
           },
+          onEdit: () => {
+            const target: PostFloor | null = this.wheelFloor;
+            this.wheelFloor = null;
+            if (target !== null) {
+              this.openEditCompose(target);
+            }
+          },
+          onDelete: () => {
+            const target: PostFloor | null = this.wheelFloor;
+            this.wheelFloor = null;
+            if (target !== null) {
+              this.deleteTargetFloor = target;
+            }
+          },
           onDismiss: () => {
             this.wheelFloor = null;
+          }
+        })
+      }
+
+      // Layer 2: Option A Top-Right ··· Frosted-Glass Reading Tools Popover (#7)
+      if (this.showToolsMenu) {
+        Stack({ alignContent: Alignment.TopEnd }) {
+          Column()
+            .width('100%')
+            .height('100%')
+            .backgroundColor('#1A000000')
+            .onClick(() => {
+              this.showToolsMenu = false;
+            })
+
+          Column() {
+            // 1. Offline Save
+            Row({ space: 10 }) {
+              SymbolGlyph($r('sys.symbol.arrow_down_to_line'))
+                .fontSize(17)
+                .fontColor([this.isSavedOffline ? $r('sys.color.brand') : $r('sys.color.icon_primary')])
+              Text($r('app.string.offline_save_btn'))
+                .fontSize(14)
+                .fontColor($r('sys.color.font_primary'))
+                .layoutWeight(1)
+              Text(this.isSavingOffline
+                ? $r('app.string.offline_saving')
+                : (this.isSavedOffline ? $r('app.string.offline_saved_btn') : $r('app.string.offline_not_saved')))
+                .fontSize(11)
+                .fontColor(this.isSavedOffline ? $r('sys.color.brand') : $r('sys.color.font_tertiary'))
+            }
+            .width('100%')
+            .height(48)
+            .padding({ left: 14, right: 14 })
+            .onClick(() => {
+              this.showToolsMenu = false;
+              this.toggleSaveOffline();
+            })
+
+            Divider().color($r('sys.color.comp_divider')).strokeWidth(0.5).margin({ left: 14, right: 14 })
+
+            // 2. Jump to Floor
+            Row({ space: 10 }) {
+              SymbolGlyph($r('sys.symbol.list_number'))
+                .fontSize(17)
+                .fontColor([$r('sys.color.icon_primary')])
+              Text($r('app.string.jump_floor_btn'))
+                .fontSize(14)
+                .fontColor($r('sys.color.font_primary'))
+                .layoutWeight(1)
+              Text(`${this.currentPage} / ${this.totalPages}`)
+                .fontSize(11)
+                .fontColor($r('sys.color.font_tertiary'))
+            }
+            .width('100%')
+            .height(48)
+            .padding({ left: 14, right: 14 })
+            .onClick(() => {
+              this.showToolsMenu = false;
+              this.jumpFloorInput = '';
+              this.jumpPageInput = `${this.currentPage}`;
+              this.showJumpModal = true;
+            })
+
+            Divider().color($r('sys.color.comp_divider')).strokeWidth(0.5).margin({ left: 14, right: 14 })
+
+            // 3. Monospace Font Toggle
+            Row({ space: 10 }) {
+              SymbolGlyph($r('sys.symbol.textformat'))
+                .fontSize(17)
+                .fontColor([this.asciiMonospace ? $r('sys.color.brand') : $r('sys.color.icon_primary')])
+              Text($r('app.string.ascii_mono_btn'))
+                .fontSize(14)
+                .fontColor($r('sys.color.font_primary'))
+                .layoutWeight(1)
+              Toggle({ type: ToggleType.Switch, isOn: this.asciiMonospace })
+                .onChange((isOn: boolean) => {
+                  this.asciiMonospace = isOn;
+                })
+            }
+            .width('100%')
+            .height(48)
+            .padding({ left: 14, right: 14 })
+
+            Divider().color($r('sys.color.comp_divider')).strokeWidth(0.5).margin({ left: 14, right: 14 })
+
+            // 4. Translate Thread Toggle
+            Row({ space: 10 }) {
+              SymbolGlyph($r('sys.symbol.translate'))
+                .fontSize(17)
+                .fontColor([this.showTranslated ? $r('sys.color.brand') : $r('sys.color.icon_primary')])
+              Text($r('app.string.thread_translate_btn'))
+                .fontSize(14)
+                .fontColor($r('sys.color.font_primary'))
+                .layoutWeight(1)
+              Toggle({ type: ToggleType.Switch, isOn: this.showTranslated })
+                .onChange((isOn: boolean) => {
+                  if (isOn !== this.showTranslated) {
+                    if (isOn && (!this.translationEnabled || !this.translationConfigured)) {
+                      this.showToolsMenu = false;
+                      this.showToast($r('app.string.thread_translate_not_ready'));
+                      return;
+                    }
+                    this.toggleTranslation();
+                  }
+                })
+            }
+            .width('100%')
+            .height(48)
+            .padding({ left: 14, right: 14 })
+          }
+          .width(232)
+          .margin({ top: 52, right: 12 })
+          .borderRadius(20)
+          .backgroundColor($r('app.color.glass_dock_bg'))
+          .backgroundBlurStyle(GlassSurfaceHelper.supportsLiveBlur() ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE)
+          .border({ width: 0.75, color: $r('app.color.glass_dock_border') })
+          .shadow({ radius: 24, color: '#4D000000', offsetX: 0, offsetY: 8 })
+          .onClick(() => {})
+        }
+        .width('100%')
+        .height('100%')
+      }
+
+      // Layer 2: Opaque Delete Confirmation Modal (#1)
+      if (this.deleteTargetFloor !== null) {
+        Column() {
+          Blank()
+          Column({ space: DesignTokens.SPACE_MD }) {
+            Text($r('app.string.floor_delete_confirm_title'))
+              .fontSize(17)
+              .fontWeight(FontWeight.Bold)
+              .fontColor($r('sys.color.font_primary'))
+              .width('100%')
+            Text($r('app.string.floor_delete_confirm_body'))
+              .fontSize(13)
+              .fontColor($r('sys.color.font_secondary'))
+              .lineHeight(20)
+              .width('100%')
+            Row({ space: DesignTokens.SPACE_SM }) {
+              Button($r('app.string.action_cancel'), { type: ButtonType.Capsule })
+                .layoutWeight(1)
+                .height(42)
+                .fontSize(14)
+                .backgroundColor($r('sys.color.comp_background_tertiary'))
+                .fontColor($r('sys.color.font_primary'))
+                .onClick(() => {
+                  if (!this.isActionBusy) {
+                    this.deleteTargetFloor = null;
+                  }
+                })
+              Button(this.isActionBusy ? $r('app.string.floor_deleting') : $r('app.string.floor_action_delete'),
+                { type: ButtonType.Capsule })
+                .layoutWeight(1)
+                .height(42)
+                .fontSize(14)
+                .fontWeight(FontWeight.Medium)
+                .backgroundColor($r('sys.color.alert'))
+                .fontColor($r('sys.color.font_on_primary'))
+                .onClick(() => {
+                  this.confirmDeleteFloor();
+                })
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .constraintSize({ maxWidth: 360 })
+          .padding(DesignTokens.SPACE_LG)
+          .backgroundColor($r('app.color.bg_surface'))
+          .border({ width: 0.5, color: $r('sys.color.comp_divider') })
+          .borderRadius(DesignTokens.RADIUS_CARD)
+          .shadow({ radius: 24, color: '#4D000000', offsetX: 0, offsetY: 8 })
+          .onClick(() => {})
+          Blank()
+        }
+        .width('100%')
+        .height('100%')
+        .padding(DesignTokens.SPACE_MD)
+        .backgroundColor('#A6000000')
+        .onClick(() => {
+          if (!this.isActionBusy) {
+            this.deleteTargetFloor = null;
           }
         })
       }

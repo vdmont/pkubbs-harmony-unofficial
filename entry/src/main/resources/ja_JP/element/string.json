@@ -1515,6 +1515,54 @@
     {
       "name": "compose_confirm_attachments_prefix",
       "value": "添付数: "
+    },
+    {
+      "name": "compose_title_edit",
+      "value": "投稿を編集"
+    },
+    {
+      "name": "floor_action_edit",
+      "value": "編集"
+    },
+    {
+      "name": "floor_action_delete",
+      "value": "削除"
+    },
+    {
+      "name": "floor_delete_confirm_title",
+      "value": "この投稿を削除しますか？"
+    },
+    {
+      "name": "floor_delete_confirm_body",
+      "value": "削除するとこの内容はスレッドから取り除かれます。続行しますか？（自動リトライなし）"
+    },
+    {
+      "name": "floor_deleting",
+      "value": "削除中..."
+    },
+    {
+      "name": "floor_delete_success",
+      "value": "削除しました"
+    },
+    {
+      "name": "notif_target_unavailable",
+      "value": "元の投稿は削除されたかアクセスできません"
+    },
+    {
+      "name": "offline_not_saved",
+      "value": "未保存"
+    },
+    {
+      "name": "settings_section_thread_feed",
+      "value": "スレッド返信読み込みモード"
+    },
+    {
+      "name": "thread_more_tools",
+      "value": "その他のツール"
+    },
+    {
+      "name": "thread_translate_not_ready",
+      "value": "先に設定で翻訳を有効にして構成してください"
     }
   ]
 }

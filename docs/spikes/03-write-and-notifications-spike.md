@@ -21,7 +21,10 @@
 | :--- | :--- | :--- |
 | **Create New Thread** | `POST /api/boards/<boardSlug>/topics` | `{ title, html, mediaIds: [], keepAttachmentIds: [], signature: "none", notifyReplies, anonymous, noReply, submissionKey }` |
 | **Reply to Topic / Floor** | `POST /api/topics/<topicId>/replies` | `{ title, html, parentPostId?, mediaIds: [], keepAttachmentIds: [], signature: "none", notifyReplies, anonymous, submissionKey }` |
+| **Get Post Edit Seed** | `GET /api/content/posts/<postId>` | Returns raw TipTap source `{ title, html, editStamp, attachments }` (verified from `Vyo4499E.js`) |
 | **Edit Post (Revision)** | `POST /api/posts/<postId>/revisions` | `{ title, html, mediaIds, keepAttachmentIds, editStamp, signature, submissionKey }` |
+| **Delete Post** | `POST /api/posts/<postId>/delete` | `{ note }` (verified from `DvSSvBPe.js` `BbsPostActions`) |
+| **Open Notification** | `POST /api/notifications/<id>/open` | `{}` → Response: `{ target }` (verified from `Bmo1KosI.js`) |
 | **Toggle Board Favorite** | `POST /api/boards/<boardSlug>/favorite` | `{ action: "add" \| "remove" }` |
 | **Upload Attachment / Image** | `POST /api/attachments` | `FormData`: `target` (JSON string), `uploadKey`, `file` (max **`20 MB`**, max side **`4096 px`**) |
 

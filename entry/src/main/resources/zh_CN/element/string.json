@@ -1515,6 +1515,54 @@
     {
       "name": "compose_confirm_attachments_prefix",
       "value": "附件数："
+    },
+    {
+      "name": "compose_title_edit",
+      "value": "编辑帖子"
+    },
+    {
+      "name": "floor_action_edit",
+      "value": "编辑"
+    },
+    {
+      "name": "floor_action_delete",
+      "value": "删除"
+    },
+    {
+      "name": "floor_delete_confirm_title",
+      "value": "确认删除该楼层？"
+    },
+    {
+      "name": "floor_delete_confirm_body",
+      "value": "删除后该内容将从帖子中移除，请确认是否继续（零自动重试）。"
+    },
+    {
+      "name": "floor_deleting",
+      "value": "删除中..."
+    },
+    {
+      "name": "floor_delete_success",
+      "value": "已删除"
+    },
+    {
+      "name": "notif_target_unavailable",
+      "value": "原帖已删除或暂不可访问"
+    },
+    {
+      "name": "offline_not_saved",
+      "value": "未保存"
+    },
+    {
+      "name": "settings_section_thread_feed",
+      "value": "帖子楼层加载模式"
+    },
+    {
+      "name": "thread_more_tools",
+      "value": "更多工具"
+    },
+    {
+      "name": "thread_translate_not_ready",
+      "value": "请先在“设置”中开启并配置翻译服务"
     }
   ]
 }
